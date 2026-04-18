@@ -2,7 +2,7 @@
 
 A comprehensive quiz platform built using Spring Boot microservices architecture with service discovery, API gateway, and distributed system patterns.
 
-## 🏗️ Architecture Overview
+## Architecture Overview
 
 This project implements a microservices-based quiz application with the following key components:
 
@@ -18,7 +18,7 @@ This project implements a microservices-based quiz application with the followin
 - **Logging Service** - Centralized logging
 - **User Data Service** - User profile and data management
 
-## 🚀 Technology Stack
+## Technology Stack
 
 ### Core Technologies
 - **Java 21** - Primary programming language
@@ -53,7 +53,7 @@ This project implements a microservices-based quiz application with the followin
 - **Prometheus** - Metrics collection
 - **Consul Health Checks** - Service health monitoring
 
-## 📋 Prerequisites
+## Prerequisites
 
 Before running this application, ensure you have the following installed:
 
@@ -65,7 +65,7 @@ Before running this application, ensure you have the following installed:
 - **Apache Kafka** (or use Docker)
 - **Consul** (or use Docker)
 
-## 🔧 Configuration
+## Configuration
 
 ### Environment Variables
 
@@ -127,7 +127,7 @@ The schema files include:
 
 **Note**: Both schema files include optional sample data (commented out). Uncomment the INSERT statements if you want to populate the database with test data.
 
-## 🐳 Running Infrastructure Services with Docker
+## Running Infrastructure Services with Docker
 
 ### 1. Start Consul (Service Discovery)
 
@@ -176,7 +176,7 @@ docker run -d --name postgres \
   postgres:latest
 ```
 
-## 🏃 Running the Application
+## Running the Application
 
 ### Recommended Startup Order
 
@@ -261,7 +261,7 @@ done
 | Notification Service | 7900 | Email notifications | - |
 | Consul UI | 8500 | Service discovery | http://localhost:8500 |
 
-## 🔒 Authentication
+## Authentication
 
 ### JWT Authentication
 The API Gateway validates JWT tokens for secured endpoints.
@@ -276,7 +276,7 @@ Supported providers:
 - **Google**: Redirect to `http://localhost:7999/auth/oauth2/google/callback`
 - **GitHub**: Redirect to `http://localhost:7999/auth/oauth2/github/callback`
 
-## 🛡️ Resilience Patterns
+## Resilience Patterns
 
 The API Gateway implements the following resilience patterns using Resilience4j:
 
@@ -296,7 +296,7 @@ The API Gateway implements the following resilience patterns using Resilience4j:
 ### Bulkhead
 - Max concurrent calls: 5
 
-## 📊 Monitoring
+## Monitoring
 
 ### Health Checks
 All services expose health endpoints via Spring Actuator:
@@ -316,7 +316,7 @@ Monitor service health and registration in Consul UI:
 http://localhost:8500
 ```
 
-## 🔄 CORS Configuration
+## CORS Configuration
 
 The API Gateway is configured to accept requests from:
 - `http://localhost:5173` (Vite development server)
@@ -324,7 +324,7 @@ The API Gateway is configured to accept requests from:
 
 Allowed methods: `GET`, `POST`, `PUT`, `DELETE`, `OPTIONS`
 
-## 🗄️ Database Migrations
+## Database Migrations
 
 Each service uses Hibernate with DDL mode set to `validate`. Make sure to:
 1. Create the database schemas manually
@@ -339,7 +339,7 @@ The Notification Service uses Gmail SMTP:
 - Authentication: Required
 - Update credentials in `notification-service/src/main/resources/application.properties`
 
-## 🧪 Testing
+## Testing
 
 Run tests for individual services:
 
@@ -348,7 +348,7 @@ cd <service-directory>
 ./mvnw test
 ```
 
-## 📦 Building for Production
+## Building for Production
 
 ### Create JAR files
 
@@ -365,7 +365,7 @@ The JAR file will be created in the `target/` directory.
 java -jar target/<service-name>-0.0.1-SNAPSHOT.jar
 ```
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 ### Service not registering with Consul
 - Ensure Consul is running: `docker ps | grep consul`
@@ -386,7 +386,7 @@ java -jar target/<service-name>-0.0.1-SNAPSHOT.jar
 - Check redirect URIs match the configuration in Google/GitHub console
 - Ensure `http://localhost:7999` is in allowed origins
 
-## 🤝 Contributing
+## Contributing
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
@@ -394,21 +394,14 @@ java -jar target/<service-name>-0.0.1-SNAPSHOT.jar
 4. Push to the branch (`git push origin feature/AmazingFeature`)
 5. Open a Pull Request
 
-## 📝 License
+## License
 
 This project is part of a learning exercise for microservices architecture.
 
-## 👤 Author
+## Author
 
 **PigeonOfPrison**
 - GitHub: [@PigeonOfPrison](https://github.com/PigeonOfPrison)
-
-## 🙏 Acknowledgments
-
-- Spring Cloud documentation and community
-- Netflix OSS for Eureka
-- HashiCorp for Consul
-- All open-source contributors
 
 ---
 
