@@ -1,17 +1,21 @@
 package com.Dolkara.question_service.controller;
 
 
+import com.Dolkara.question_service.Model.CategoryCount;
 import com.Dolkara.question_service.Model.Question;
 import com.Dolkara.question_service.Model.QuestionWrapper;
 import com.Dolkara.question_service.Model.Response;
+import com.Dolkara.question_service.Model.ReviewItem;
 import com.Dolkara.question_service.Model.TriviaRequest;
 import com.Dolkara.question_service.Model.enums.Difficulty;
 import com.Dolkara.question_service.service.QuestionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.env.Environment;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Arrays;
 import java.util.List;
 
 @RestController
@@ -44,14 +48,34 @@ public class QuestionController {
 
     }
 
+    @GetMapping("categories")
+    public ResponseEntity<List<CategoryCount>> getCategories() {
+        return questionService.getCategories();
+    }
+
     @PostMapping("create")
-    public ResponseEntity<String> createQuestion(@RequestBody Question question) {
+    public ResponseEntity<String> createQuestion(@RequestBody Question question,
+                                                 @RequestHeader(value = "X-User-Roles", required = false) String roles) {
+        if (!isAdmin(roles)) return new ResponseEntity<>("admin role required", HttpStatus.FORBIDDEN);
         return questionService.addQuestion(question);
     }
 
     @PostMapping("/createAll")
-    public ResponseEntity<String> bulkCreateQuestion(@RequestBody List<Question> questions) {
+    public ResponseEntity<String> bulkCreateQuestion(@RequestBody List<Question> questions,
+                                                     @RequestHeader(value = "X-User-Roles", required = false) String roles) {
+        if (!isAdmin(roles)) return new ResponseEntity<>("admin role required", HttpStatus.FORBIDDEN);
         return questionService.addQuestionInBulk(questions);
+    }
+
+    @PostMapping("review")
+    public ResponseEntity<List<ReviewItem>> reviewResponses(@RequestBody List<Response> responses) {
+        return questionService.reviewResponses(responses);
+    }
+
+    // The gateway's JwtFilter copies the token's roles into X-User-Roles (comma separated).
+    private static boolean isAdmin(String roles) {
+        if (roles == null) return false;
+        return Arrays.stream(roles.split(",")).map(String::trim).anyMatch("ROLE_ADMIN"::equals);
     }
 
     @GetMapping("get/random")

@@ -67,186 +67,73 @@ Before running this application, ensure you have the following installed:
 
 ## 🔧 Configuration
 
-### Environment Variables
+### Secrets and environment variables
 
-Create a `.env` file or set the following environment variables:
+No `application.properties` file holds a secret or a default for one: they all read
+`${ENV_VAR}` references. Put the values in a `.env` file in the repository root
+(git-ignored); `scripts/start-all.ps1` loads it into every service.
 
-```bash
-# PostgreSQL
-POSTGRES_USERNAME=your_username
-POSTGRES_PASSWORD=your_password
-
-# JWT Configuration
-JWT_SECRET_KEY=your_jwt_secret_key_base64_encoded
-JWT_EXPIRATION=3600000
-
-# OAuth2 - Google
-GOOGLE_CLIENT_ID=your_google_client_id
-GOOGLE_CLIENT_SECRET=your_google_client_secret
-
-# OAuth2 - GitHub
-GITHUB_CLIENT_ID=your_github_client_id
-GITHUB_CLIENT_SECRET=your_github_client_secret
+```powershell
+Copy-Item .env.example .env   # then fill in the values
 ```
 
-### Database Setup
+| Variable | Used by |
+|----------|---------|
+| `POSTGRES_USERNAME`, `POSTGRES_PASSWORD` | auth-service, quiz-service, question-service, user-data |
+| `JWT_SECRET_KEY` (Base64, ≥ 32 bytes), `JWT_EXPIRATION` (ms) | auth-service signs, api-gateway verifies: same value for both |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` (Gmail app password) | notification-service |
+| `GOOGLE_CLIENT_ID/SECRET`, `GITHUB_CLIENT_ID/SECRET` | auth-service OAuth (optional; leave empty to skip a provider) |
 
-#### Step 1: Create Databases
+Running a service from an IDE instead? Set the same variables in its run configuration.
+(auth-service also falls back to reading the root `.env` itself.)
 
-Create the following PostgreSQL databases:
+### Database setup
+
+PostgreSQL runs natively on `localhost:6543`. Create the databases once, then apply each
+schema (Hibernate runs with `ddl-auto=validate`, so a missing table stops the service):
 
 ```sql
-CREATE DATABASE securitydb;  -- For auth-service
-CREATE DATABASE quizdb;      -- For quiz-service
-CREATE DATABASE questiondb;  -- For question-service
+CREATE DATABASE securitydb;  -- auth-service
+CREATE DATABASE quizdb;      -- quiz-service
+CREATE DATABASE questiondb;  -- question-service
+CREATE DATABASE userdb;      -- user-data
 ```
 
-Default PostgreSQL connection:
-- Host: `localhost`
-- Port: `6543`
-- Username: Set via `POSTGRES_USERNAME` env variable
-- Password: Set via `POSTGRES_PASSWORD` env variable
-
-#### Step 2: Run Schema Scripts
-
-After creating the databases, run the provided SQL schema files to create the necessary tables and types:
-
-**For Quiz Service:**
-```bash
-psql -U postgres -h localhost -p 6543 -d quizdb -f quiz-service/schema.sql
+```powershell
+psql -h localhost -p 6543 -U postgres -d securitydb -f auth-service/schema.sql
+psql -h localhost -p 6543 -U postgres -d quizdb     -f quiz-service/schema.sql
+psql -h localhost -p 6543 -U postgres -d questiondb -f question-service/schema.sql
+psql -h localhost -p 6543 -U postgres -d userdb     -f user-data/schema.sql
 ```
 
-**For Question Service:**
-```bash
-psql -U postgres -h localhost -p 6543 -d questiondb -f question-service/schema.sql
+## 🏃 Running the stack locally
+
+Prerequisites: JDK 21, Docker Desktop running, PostgreSQL on port 6543, a filled-in `.env`.
+
+```powershell
+.\scripts\start-all.ps1
 ```
 
-The schema files include:
-- **`quiz-service/schema.sql`**: Creates `quiz` and `quiz_question_ids` tables with proper indexes and constraints
-- **`question-service/schema.sql`**: Creates the `difficulty` enum type, `question` table, and the required VARCHAR to difficulty CAST for JPA compatibility
+The script:
 
-**Note**: Both schema files include optional sample data (commented out). Uncomment the INSERT statements if you want to populate the database with test data.
+1. loads `.env` into its environment (empty values are skipped);
+2. starts Consul, Kafka and Redis: `docker start` if the containers exist, otherwise
+   `docker compose -f docker/infra-compose.yaml up -d`;
+3. builds any service whose jar is missing (`-Build` rebuilds all);
+4. starts api-gateway, auth-service, question-service, quiz-service, api-content-service,
+   notification-service and user-data in the background with
+   `-Djdk.net.unixdomain.tmpdir=C:/Temp/jdk-uds`, logging to `logs/<service>.log`;
+5. waits for `http://localhost:8765/actuator/health` to report `UP`.
 
-## 🐳 Running Infrastructure Services with Docker
+Other services take ~30 s more to appear in Consul (http://localhost:8500). Stop them with
+`.\scripts\start-all.ps1 -Stop` (the containers keep running). After changing code, stop,
+then start with `-Build`.
 
-### 1. Start Consul (Service Discovery)
+Frontend: `npm --prefix frontend run dev` → http://localhost:3000.
 
-```bash
-docker run -d --name=consul \
-  -p 8500:8500 \
-  -p 8600:8600/udp \
-  -v consul-data:/consul/data \
-  consul:latest agent -server -bootstrap-expect=1 -ui -client=0.0.0.0
-```
-
-Access Consul UI: http://localhost:8500
-
-### 2. Start Kafka (Message Broker)
-
-```bash
-docker run -d --name kafka-vol -p 9092:9092 \
-  -v kafka-data:/var/lib/kafka/data \
-  -e KAFKA_NODE_ID=1 \
-  -e KAFKA_PROCESS_ROLES=broker,controller \
-  -e KAFKA_CONTROLLER_QUORUM_VOTERS=1@localhost:29093 \
-  -e KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER \
-  -e KAFKA_LISTENERS=PLAINTEXT://localhost:9092,CONTROLLER://localhost:29093 \
-  -e KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://localhost:9092 \
-  -e KAFKA_LISTENER_SECURITY_PROTOCOL_MAP=CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT \
-  -e KAFKA_INTER_BROKER_LISTENER_NAME=PLAINTEXT \
-  -e KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1 \
-  -e KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR=1 \
-  confluentinc/cp-kafka:latest
-```
-
-### 3. Start Redis (Caching)
-
-```bash
-docker run -d --name redis -p 6379:6379 redis:latest
-```
-
-### 4. Start PostgreSQL (Database)
-
-```bash
-docker run -d --name postgres \
-  -p 6543:5432 \
-  -e POSTGRES_USER=postgres \
-  -e POSTGRES_PASSWORD=your_password \
-  -v postgres-data:/var/lib/postgresql/data \
-  postgres:latest
-```
-
-## 🏃 Running the Application
-
-### Recommended Startup Order
-
-1. **Service Registry** (Optional - if using Eureka instead of Consul)
-```bash
-cd service-registry
-./mvnw spring-boot:run
-```
-
-2. **API Gateway**
-```bash
-cd api-gateway
-./mvnw spring-boot:run
-```
-
-3. **Auth Service**
-```bash
-cd auth-service
-./mvnw spring-boot:run
-```
-
-4. **Core Business Services** (can be started in parallel)
-```bash
-# Terminal 1
-cd quiz-service
-./mvnw spring-boot:run
-
-# Terminal 2
-cd question-service
-./mvnw spring-boot:run
-
-# Terminal 3
-cd api-content-service
-./mvnw spring-boot:run
-
-# Terminal 4
-cd notification-service
-./mvnw spring-boot:run
-```
-
-5. **Supporting Services**
-```bash
-# Terminal 5
-cd analytics-service
-./mvnw spring-boot:run
-
-# Terminal 6
-cd logging-service
-./mvnw spring-boot:run
-
-# Terminal 7
-cd user-data
-./mvnw spring-boot:run
-```
-
-### Build All Services
-
-To build all services at once:
-
-```bash
-# Build without running tests
-for dir in */; do
-  if [ -f "$dir/pom.xml" ]; then
-    echo "Building $dir"
-    cd "$dir"
-    ./mvnw clean install -DskipTests
-    cd ..
-  fi
-done
-```
+> **Windows:** without `-Djdk.net.unixdomain.tmpdir`, Spring services can die at startup with
+> "Unable to establish loopback connection". The script sets it; add it yourself when running a
+> jar by hand: `java -Djdk.net.unixdomain.tmpdir=C:/Temp/jdk-uds -jar target/<service>-0.0.1-SNAPSHOT.jar`.
 
 ## 📡 Service Endpoints
 
@@ -333,11 +220,8 @@ Each service uses Hibernate with DDL mode set to `validate`. Make sure to:
 
 ## 📧 Email Configuration
 
-The Notification Service uses Gmail SMTP:
-- Host: `smtp.gmail.com`
-- Port: `587` (TLS)
-- Authentication: Required
-- Update credentials in `notification-service/src/main/resources/application.properties`
+The Notification Service uses Gmail SMTP (`smtp.gmail.com:587`, STARTTLS) with
+`MAIL_USERNAME` / `MAIL_PASSWORD` from `.env`. Use a Gmail app password, never the account password.
 
 ## 🧪 Testing
 

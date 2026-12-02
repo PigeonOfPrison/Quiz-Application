@@ -1,7 +1,9 @@
 package com.Dolkara.question_service.service;
 
 
+import com.Dolkara.question_service.Model.CategoryCount;
 import com.Dolkara.question_service.Model.Question;
+import com.Dolkara.question_service.Model.ReviewItem;
 import com.Dolkara.question_service.Model.QuestionWrapper;
 import com.Dolkara.question_service.Model.Response;
 import com.Dolkara.question_service.Model.TriviaRequest;
@@ -118,6 +120,27 @@ public class QuestionService {
         catch (Exception e) {
             return new ResponseEntity<>(null, HttpStatus.BAD_REQUEST);
         }
+    }
+
+    public ResponseEntity<List<CategoryCount>> getCategories() {
+        return new ResponseEntity<>(questionDao.countByCategory(), HttpStatus.OK);
+    }
+
+    public ResponseEntity<List<ReviewItem>> reviewResponses(List<Response> responses) {
+        List<ReviewItem> review = new ArrayList<>();
+
+        for (Response r : responses) {
+            if (r.getId() == null) continue;
+            Optional<Question> question = questionDao.findById(r.getId());
+            if (question.isEmpty()) continue;
+
+            Question q = question.get();
+            String chosen = r.getResponse();
+            // trim both sides so stray whitespace in seed data doesn't mark a right answer wrong
+            boolean correct = chosen != null && chosen.trim().equals(q.getAnswer().trim());
+            review.add(new ReviewItem(q.getId(), chosen, q.getAnswer(), correct, q.getHint()));
+        }
+        return new ResponseEntity<>(review, HttpStatus.OK);
     }
 
     public ResponseEntity<String> addQuestionInBulk(List<Question> questions) {

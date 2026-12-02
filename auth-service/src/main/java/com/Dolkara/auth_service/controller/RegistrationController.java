@@ -26,8 +26,21 @@ public class RegistrationController {
     }
 
     @PostMapping("register")
-    public Users register(@RequestBody Credentials cred) {
-        return regService.register(cred);
+    public ResponseEntity<Map<String, Object>> register(@RequestBody Credentials cred) {
+        if (cred.getUsername() == null || cred.getUsername().isBlank()
+                || cred.getPassword() == null || cred.getPassword().isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Username and password are required"));
+        }
+        if (regService.usernameTaken(cred.getUsername())) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", "Username already taken"));
+        }
+
+        Users user = regService.register(cred);
+        // Never send the password hash or role objects back to the client
+        return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
+                "id", user.getId(),
+                "username", user.getUsername(),
+                "email", user.getEmail() == null ? "" : user.getEmail()));
     }
 
     @PostMapping("login")

@@ -1,5 +1,6 @@
 package com.Dolkara.quiz_service.service;
 
+import com.Dolkara.quiz_service.Model.SubmitResult;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,9 +23,9 @@ public class QuizServiceTest {
 
     @Test
     public void testQuizService() {
-        Integer score = quizService.calculateResult(6, new ArrayList<>(), "pigeon.of.prison@gmail.com").getBody();
-        assertNotNull(score);
-        assertEquals(0, score);
+        SubmitResult result = quizService.calculateResult(6, new ArrayList<>(), "e2e_test@example.com", null).getBody();
+        assertNotNull(result);
+        assertEquals(0, result.score());
     }
 
 }

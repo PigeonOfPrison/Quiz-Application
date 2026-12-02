@@ -8,6 +8,7 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.CachePut;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
+import org.springframework.web.util.HtmlUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -35,7 +36,7 @@ public class TriviaService implements ITriviaService{
     }
 
     @Override
-    @CachePut(value = "TriviaCache", keyGenerator = "keyGenerator")
+    @CachePut(value = "triviaCache", keyGenerator = "keyGenerator")
     public List<Question> refreshTrivia(TriviaRequest req) {
         //add the conversion logic for TriviaQuestion -> Question
         req.setType("multiple");
@@ -45,7 +46,7 @@ public class TriviaService implements ITriviaService{
     }
 
     @Override
-    @CacheEvict(value = "TriviaCache", allEntries = true)
+    @CacheEvict(value = "triviaCache", allEntries = true)
     public void deleteAllTrivia() {
 
     }
@@ -55,19 +56,23 @@ public class TriviaService implements ITriviaService{
 
         for(TriviaQuestion tq : triviaQuestions) {
 
-            ArrayList<String> options  = new ArrayList<>(tq.getIncorrectAnswers());
-            options.add(tq.getCorrectAnswer());
+            // Open Trivia DB returns HTML-encoded text (&quot;, &#039;, &amp;), so decode it
+            // once here instead of in every client.
+            ArrayList<String> options = new ArrayList<>();
+            for (String wrong : tq.getIncorrectAnswers()) options.add(HtmlUtils.htmlUnescape(wrong));
+            String correct = HtmlUtils.htmlUnescape(tq.getCorrectAnswer());
+            options.add(correct);
             Collections.shuffle(options);
 
             Question q = new Question(
-                    tq.getCategory(),
+                    HtmlUtils.htmlUnescape(tq.getCategory()),
                     tq.getDifficulty(),
-                    tq.getQuestion(),
+                    HtmlUtils.htmlUnescape(tq.getQuestion()),
                     options.get(0),
                     options.get(1),
                     options.get(2),
                     options.get(3),
-                    tq.getCorrectAnswer()
+                    correct
             );
 
             questions.add(q);

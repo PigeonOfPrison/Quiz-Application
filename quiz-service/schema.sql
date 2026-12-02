@@ -44,6 +44,25 @@ CREATE INDEX IF NOT EXISTS idx_quiz_question_ids_quiz_id ON quiz_question_ids(qu
 CREATE INDEX IF NOT EXISTS idx_quiz_question_ids_question_id ON quiz_question_ids(question_ids);
 
 -- ============================================
+-- Table: quiz_attempt
+-- Description: One row per submitted quiz; feeds the dashboard (activity grid, accuracy)
+-- quiz_title/category are copied so history survives quiz renames or deletes
+-- ============================================
+CREATE TABLE IF NOT EXISTS quiz_attempt (
+    id SERIAL PRIMARY KEY,
+    quiz_id INTEGER NOT NULL,
+    user_id BIGINT,
+    quiz_title VARCHAR(255),
+    category VARCHAR(255),
+    score INTEGER NOT NULL,
+    total INTEGER NOT NULL,
+    submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT quiz_attempt_score_range CHECK (score >= 0 AND score <= total)
+);
+
+CREATE INDEX IF NOT EXISTS idx_quiz_attempt_user_time ON quiz_attempt(user_id, submitted_at DESC);
+
+-- ============================================
 -- Sample Data (Optional - uncomment to insert)
 -- ============================================
 /*

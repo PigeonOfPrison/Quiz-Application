@@ -1,0 +1,364 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Components use ONLY these (through the Tailwind names in
+ * @theme below), never raw colours or fonts. A theme is one block of
+ * variables; the list of themes for the picker lives in lib/theme.ts.
+ *
+ * html[data-theme] is set before first paint by the script in app/layout.tsx.
+ * With no data-theme ("System"), Exam Hall is used in light mode and
+ * Graphite in dark mode.
+ */
+
+/* ---- Exam Hall (light): printed paper, red pen for marks ---- */
+:root,
+[data-theme="exam-hall"] {
+  --paper: #f7f4ec;
+  --surface: #fffdf7;
+  --ink: #1c1b19;
+  --ink-muted: #5e5a52;
+  --rule: #e2dccd;
+  --accent: #1c1b19;
+  --accent-ink: #f7f4ec;
+  --mark: #c8102e;
+  --correct: #2f6b3a;
+  --wrong: #c8102e;
+  --review: #b7791f;
+  --font-display: var(--font-newsreader), Georgia, serif;
+  --radius: 6px;
+  color-scheme: light;
+}
+
+/* ---- Graphite (dark): neutral greys, one soft accent; built for long focus ---- */
+[data-theme="graphite"] {
+  --paper: #141518;
+  --surface: #1b1c20;
+  --ink: #e4e4e7;
+  --ink-muted: #9b9ca4;
+  --rule: #2a2b31;
+  --accent: #a5b4fc;
+  --accent-ink: #141518;
+  --mark: #f59e8b;
+  --correct: #86d19a;
+  --wrong: #f59e8b;
+  --review: #e6c06a;
+  --font-display: var(--font-inter), system-ui, sans-serif;
+  --radius: 8px;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --paper: #141518;
+    --surface: #1b1c20;
+    --ink: #e4e4e7;
+    --ink-muted: #9b9ca4;
+    --rule: #2a2b31;
+    --accent: #a5b4fc;
+    --accent-ink: #141518;
+    --mark: #f59e8b;
+    --correct: #86d19a;
+    --wrong: #f59e8b;
+    --review: #e6c06a;
+    --font-display: var(--font-inter), system-ui, sans-serif;
+    --radius: 8px;
+    color-scheme: dark;
+  }
+}
+
+/* ---- Clean (light): white, neutral grey, one blue; most familiar ---- */
+[data-theme="clean"] {
+  --paper: #ffffff;
+  --surface: #f7f8fa;
+  --ink: #111827;
+  --ink-muted: #6b7280;
+  --rule: #e5e7eb;
+  --accent: #2563eb;
+  --accent-ink: #ffffff;
+  --mark: #dc2626;
+  --correct: #15803d;
+  --wrong: #dc2626;
+  --review: #d97706;
+  --font-display: var(--font-inter), system-ui, sans-serif;
+  --radius: 10px;
+  color-scheme: light;
+}
+
+/* ---- Sepia (light): warm, low contrast, like an e-reader; easy on tired eyes ---- */
+[data-theme="sepia"] {
+  --paper: #f3ead6;
+  --surface: #f9f3e4;
+  --ink: #3b2f22;
+  --ink-muted: #7a6a55;
+  --rule: #e2d5b8;
+  --accent: #8b5e34;
+  --accent-ink: #f9f3e4;
+  --mark: #b23a2b;
+  --correct: #4d7c3a;
+  --wrong: #b23a2b;
+  --review: #a66a12;
+  --font-display: var(--font-newsreader), Georgia, serif;
+  --radius: 6px;
+  color-scheme: light;
+}
+
+/* ---- Midnight (dark): the Blueprint navy, desaturated, no grid ---- */
+[data-theme="midnight"] {
+  --paper: #0f1a28;
+  --surface: #152236;
+  --ink: #d9e3ee;
+  --ink-muted: #8b9cb2;
+  --rule: #22344c;
+  --accent: #7cc4c9;
+  --accent-ink: #0f1a28;
+  --mark: #f0939b;
+  --correct: #82d2a8;
+  --wrong: #f0939b;
+  --review: #e5c06e;
+  --font-display: var(--font-newsreader), Georgia, serif;
+  --radius: 6px;
+  color-scheme: dark;
+}
+
+/* =====================================================================
+ * Editor themes: palettes from popular IDE/editor colour schemes.
+ * Muted text is lifted a little above each scheme's "comment" colour so
+ * small UI text stays readable; display text uses JetBrains Mono.
+ * ===================================================================== */
+
+/* Darcula: IntelliJ's default dark theme */
+[data-theme="darcula"] {
+  --paper: #2b2b2b;
+  --surface: #313335;
+  --ink: #bbc4ce;
+  --ink-muted: #8f9399;
+  --rule: #45484a;
+  --accent: #cc7832;
+  --accent-ink: #2b2b2b;
+  --mark: #ffc66d;
+  --correct: #8fb573;
+  --wrong: #e0675f;
+  --review: #b294bb;
+  --font-display: var(--font-jetbrains), ui-monospace, monospace;
+  --radius: 4px;
+  color-scheme: dark;
+}
+
+/* Dracula */
+[data-theme="dracula"] {
+  --paper: #282a36;
+  --surface: #21222c;
+  --ink: #f8f8f2;
+  --ink-muted: #a3abd1;
+  --rule: #44475a;
+  --accent: #bd93f9;
+  --accent-ink: #282a36;
+  --mark: #ff79c6;
+  --correct: #50fa7b;
+  --wrong: #ff5555;
+  --review: #f1fa8c;
+  --font-display: var(--font-jetbrains), ui-monospace, monospace;
+  --radius: 6px;
+  color-scheme: dark;
+}
+
+/* One Dark (Atom / VS Code) */
+[data-theme="one-dark"] {
+  --paper: #282c34;
+  --surface: #21252b;
+  --ink: #c8ced8;
+  --ink-muted: #8b919c;
+  --rule: #3e4451;
+  --accent: #61afef;
+  --accent-ink: #282c34;
+  --mark: #e5c07b;
+  --correct: #98c379;
+  --wrong: #e06c75;
+  --review: #d19a66;
+  --font-display: var(--font-jetbrains), ui-monospace, monospace;
+  --radius: 6px;
+  color-scheme: dark;
+}
+
+/* Tokyo Night */
+[data-theme="tokyo-night"] {
+  --paper: #1a1b26;
+  --surface: #222436;
+  --ink: #c0caf5;
+  --ink-muted: #8089b3;
+  --rule: #2f3549;
+  --accent: #7aa2f7;
+  --accent-ink: #1a1b26;
+  --mark: #ff9e64;
+  --correct: #9ece6a;
+  --wrong: #f7768e;
+  --review: #e0af68;
+  --font-display: var(--font-jetbrains), ui-monospace, monospace;
+  --radius: 6px;
+  color-scheme: dark;
+}
+
+/* Catppuccin Mocha */
+[data-theme="catppuccin-mocha"] {
+  --paper: #1e1e2e;
+  --surface: #181825;
+  --ink: #cdd6f4;
+  --ink-muted: #a6adc8;
+  --rule: #313244;
+  --accent: #cba6f7;
+  --accent-ink: #1e1e2e;
+  --mark: #fab387;
+  --correct: #a6e3a1;
+  --wrong: #f38ba8;
+  --review: #f9e2af;
+  --font-display: var(--font-jetbrains), ui-monospace, monospace;
+  --radius: 10px;
+  color-scheme: dark;
+}
+
+/* Nord */
+[data-theme="nord"] {
+  --paper: #2e3440;
+  --surface: #3b4252;
+  --ink: #eceff4;
+  --ink-muted: #a5afc2;
+  --rule: #4c566a;
+  --accent: #88c0d0;
+  --accent-ink: #2e3440;
+  --mark: #ebcb8b;
+  --correct: #a3be8c;
+  --wrong: #d57780;
+  --review: #d08770;
+  --font-display: var(--font-jetbrains), ui-monospace, monospace;
+  --radius: 6px;
+  color-scheme: dark;
+}
+
+/* Gruvbox Dark */
+[data-theme="gruvbox-dark"] {
+  --paper: #282828;
+  --surface: #32302f;
+  --ink: #ebdbb2;
+  --ink-muted: #a89984;
+  --rule: #504945;
+  --accent: #fabd2f;
+  --accent-ink: #282828;
+  --mark: #fe8019;
+  --correct: #b8bb26;
+  --wrong: #fb4934;
+  --review: #d3869b;
+  --font-display: var(--font-jetbrains), ui-monospace, monospace;
+  --radius: 4px;
+  color-scheme: dark;
+}
+
+/* Solarized Light */
+[data-theme="solarized-light"] {
+  --paper: #fdf6e3;
+  --surface: #f5efdc;
+  --ink: #4a5c63;
+  --ink-muted: #6c7f86;
+  --rule: #e4ddc8;
+  --accent: #268bd2;
+  --accent-ink: #fdf6e3;
+  --mark: #dc322f;
+  --correct: #6f8000;
+  --wrong: #dc322f;
+  --review: #b58900;
+  --font-display: var(--font-jetbrains), ui-monospace, monospace;
+  --radius: 4px;
+  color-scheme: light;
+}
+
+/* Catppuccin Latte */
+[data-theme="catppuccin-latte"] {
+  --paper: #eff1f5;
+  --surface: #e6e9ef;
+  --ink: #4c4f69;
+  --ink-muted: #6c6f85;
+  --rule: #ccd0da;
+  --accent: #8839ef;
+  --accent-ink: #eff1f5;
+  --mark: #d20f39;
+  --correct: #40a02b;
+  --wrong: #d20f39;
+  --review: #df8e1d;
+  --font-display: var(--font-jetbrains), ui-monospace, monospace;
+  --radius: 10px;
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-mark: var(--mark);
+  --color-correct: var(--correct);
+  --color-wrong: var(--wrong);
+  --color-review: var(--review);
+  --radius-token: var(--radius);
+  /* "font-serif" = the theme's display face (serif in paper themes, sans in screen themes) */
+  --font-serif: var(--font-display);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/*
+ * Interaction rules (see the design doc): everything clickable answers the
+ * pointer within ~120ms, but quietly. Hover = a 5% ink tint and/or a
+ * stronger border; primary buttons brighten; press nudges 1px down.
+ * Tailwind v4 no longer gives buttons a pointer cursor, so restore it.
+ */
+@layer base {
+  button:not(:disabled),
+  [role="button"],
+  [role="option"],
+  select,
+  summary {
+    cursor: pointer;
+  }
+}
+
+@utility interactive {
+  transition:
+    color 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease,
+    box-shadow 120ms ease,
+    filter 120ms ease,
+    transform 80ms ease;
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+}
+
+/* Inline text links: quiet underline at rest, accent colour on hover */
+@utility link {
+  text-decoration-line: underline;
+  text-decoration-color: var(--rule);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition:
+    color 120ms ease,
+    text-decoration-color 120ms ease;
+  &:hover {
+    color: var(--accent);
+    text-decoration-color: currentColor;
+  }
+}

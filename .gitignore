@@ -14,3 +14,9 @@ target/
 # Ignore OS junk files
 .DS_Store
 Thumbs.db
+# Local secrets (root .env; .env.example is committed)
+.env
+!.env.example
+
+# Service logs written by scripts/start-all.ps1
+logs/
