@@ -20,3 +20,7 @@ Thumbs.db
 
 # Service logs written by scripts/start-all.ps1
 logs/
+
+# Claude Code session files (kept locally)
+CLAUDE.md
+.claude/
