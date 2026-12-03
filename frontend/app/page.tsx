@@ -41,6 +41,9 @@ export default function HomePage() {
           <Button variant="ghost" onClick={playRandom} disabled={busy}>
             {busy ? "Finding one…" : "Random quiz"}
           </Button>
+          <ButtonLink href="/trivia/" variant="ghost">
+            Quick trivia
+          </ButtonLink>
         </div>
         <div className="mt-4 max-w-md">
           <ErrorNote error={error} />

@@ -1,9 +1,11 @@
 package com.Dolkara.notification_service.service;
 
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
+@Tag("integration") // needs live infra (Postgres, Consul, Kafka...); see README "Tests"
 @SpringBootTest
 public class EmailServiceTests {
 

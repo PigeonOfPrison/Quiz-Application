@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import type { Attempt } from "@/lib/schemas";
 import { dayKey } from "./stats";
 
@@ -11,6 +14,13 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 
 /** GitHub-style grid: a year of weeks, one cell per day, shade = attempts that day. */
 export function ActivityGrid({ attempts }: { attempts: Attempt[] }) {
+  // On narrow screens the year scrolls sideways; start at the latest weeks, not last year's.
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = scroller.current;
+    if (el) el.scrollLeft = el.scrollWidth;
+  }, []);
+
   const counts = new Map<string, number>();
   for (const a of attempts) {
     const k = dayKey(new Date(a.submittedAt));
@@ -44,7 +54,7 @@ export function ActivityGrid({ attempts }: { attempts: Attempt[] }) {
 
   return (
     <figure>
-      <div className="overflow-x-auto">
+      <div ref={scroller} className="overflow-x-auto">
         <svg
           viewBox={`0 0 ${width} ${height}`}
           className="w-full min-w-[640px]"

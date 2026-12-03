@@ -3,6 +3,7 @@ package com.Dolkara.user_data.controller;
 import com.Dolkara.user_data.dao.UserProfileRepo;
 import com.Dolkara.user_data.model.ProfileRequest;
 import com.Dolkara.user_data.model.ProfileResponse;
+import com.Dolkara.user_data.model.ThemeRequest;
 import com.Dolkara.user_data.model.UserProfile;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -50,6 +51,21 @@ public class ProfileController {
 
         UserProfile profile = repo.findById(id).orElseGet(() -> new UserProfile(id));
         profile.apply(request);
+        return ResponseEntity.ok(ProfileResponse.of(repo.save(profile), username, email));
+    }
+
+    /** Saves only the theme, so a theme switch never overwrites the other profile fields. */
+    @PutMapping("profile/theme")
+    @Transactional
+    public ResponseEntity<?> updateTheme(@Valid @RequestBody ThemeRequest request,
+                                         @RequestHeader(value = "X-User-ID", required = false) String userId,
+                                         @RequestHeader(value = "X-User-Name", required = false) String username,
+                                         @RequestHeader(value = "X-User-Email", required = false) String email) {
+        Long id = parseId(userId);
+        if (id == null) return unauthorized();
+
+        UserProfile profile = repo.findById(id).orElseGet(() -> new UserProfile(id));
+        profile.setTheme(request.theme());
         return ResponseEntity.ok(ProfileResponse.of(repo.save(profile), username, email));
     }
 

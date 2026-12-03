@@ -60,6 +60,19 @@ export function setThemeChoice(choice: ThemeChoice) {
   window.dispatchEvent(new Event(EVENT));
 }
 
+/** True when this browser has an explicit theme saved (not "system"). */
+export function hasStoredTheme(): boolean {
+  return isTheme(read(KEY));
+}
+
+export const isThemeId = isTheme;
+
+/** Runs `cb` whenever this tab's theme choice changes. Returns an unsubscribe function. */
+export function onThemeChange(cb: () => void) {
+  window.addEventListener(EVENT, cb);
+  return () => window.removeEventListener(EVENT, cb);
+}
+
 /** Light/dark button: swap to the last-used theme of the other mode. */
 export function toggleMode() {
   const current = THEMES.find((t) => t.id === effectiveTheme(getThemeChoice()))!;

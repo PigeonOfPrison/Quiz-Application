@@ -54,6 +54,18 @@ export const attemptSchema = z.object({
   submittedAt: z.string(),
 });
 
+/** GET /trivia/get: Open Trivia DB questions, answers included (no ids). */
+export const triviaQuestionSchema = z.object({
+  category: z.string().nullable(),
+  difficulty: z.string().nullable(),
+  questionTitle: z.string(),
+  option1: z.string(),
+  option2: z.string(),
+  option3: z.string(),
+  option4: z.string(),
+  answer: z.string(),
+});
+
 export const loginSchema = z.object({
   token: z.string(),
   username: z.string(),
@@ -73,6 +85,8 @@ export const profileSchema = z.object({
   targetExam: z.string().nullable(),
   targetYear: z.number().nullable(),
   bio: z.string().nullable(),
+  /** Theme id saved from the theme menu; null = follow the system. */
+  theme: z.string().nullable(),
   updatedAt: z.string().nullable(),
 });
 

@@ -12,6 +12,12 @@ export type PlayableQuiz = {
   questions: PlayQuestion[];
 };
 
+/** A practice round scored in the browser: nothing is saved as an attempt. */
+export type PracticeQuiz = PlayableQuiz & {
+  /** questionId -> correct option text */
+  key: Record<number, string>;
+};
+
 export type Session = { token: string; username: string };
 
 export type OAuthProvider = "google" | "github";
@@ -33,6 +39,8 @@ export interface DataSource {
   listCategories(): Promise<CategoryCount[]>;
   getQuiz(id: number): Promise<PlayableQuiz>;
   randomQuiz(): Promise<PlayableQuiz>;
+  /** 10 Open Trivia DB questions for a quick, unsaved round. */
+  quickTrivia(): Promise<PracticeQuiz>;
   createQuiz(input: { title: string; category: string; numQ: number }): Promise<QuizSummary>;
 
   submit(quizId: number, answers: Answers): Promise<SubmitResult>;
@@ -40,4 +48,6 @@ export interface DataSource {
 
   getProfile(): Promise<Profile>;
   updateProfile(input: ProfileInput): Promise<Profile>;
+  /** Saves only the theme (null = follow the system). */
+  saveTheme(theme: string | null): Promise<void>;
 }

@@ -18,10 +18,11 @@ public record ProfileResponse(
         String targetExam,
         Integer targetYear,
         String bio,
+        String theme,
         Instant updatedAt
 ) {
     public static ProfileResponse of(UserProfile p, String username, String email) {
         return new ProfileResponse(p.getUserId(), username, email, p.getFullName(), p.getCollege(), p.getBranch(),
-                p.getGraduationYear(), p.getAge(), p.getTargetExam(), p.getTargetYear(), p.getBio(), p.getUpdatedAt());
+                p.getGraduationYear(), p.getAge(), p.getTargetExam(), p.getTargetYear(), p.getBio(), p.getTheme(), p.getUpdatedAt());
     }
 }

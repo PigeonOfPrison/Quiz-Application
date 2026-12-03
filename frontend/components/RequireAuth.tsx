@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { consumeSignOut } from "@/lib/session";
 import { useSession } from "@/lib/useSession";
 import { Skeleton } from "./ui";
 
@@ -13,6 +14,8 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (ready && !session) {
+      // After a deliberate sign-out, land on a plain /signin/ instead of returning here.
+      if (consumeSignOut()) return router.replace("/signin/");
       const next = pathname + window.location.search;
       router.replace(`/signin/?next=${encodeURIComponent(next)}`);
     }

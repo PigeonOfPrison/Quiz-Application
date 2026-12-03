@@ -7,6 +7,7 @@ import com.Dolkara.question_service.Model.ReviewItem;
 import com.Dolkara.question_service.Model.QuestionWrapper;
 import com.Dolkara.question_service.Model.Response;
 import com.Dolkara.question_service.Model.TriviaRequest;
+import feign.FeignException;
 import com.Dolkara.question_service.Model.enums.Difficulty;
 import com.Dolkara.question_service.dao.QuestionDao;
 import com.Dolkara.question_service.feign.TriviaInterface;
@@ -156,9 +157,9 @@ public class QuestionService {
             List<Question> questions = triviaInterface.getTrivia(req);
             return new ResponseEntity<>(questions, HttpStatus.CREATED);
         }
-        catch (Exception e) {
-            e.printStackTrace();
-            return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
+        catch (FeignException e) {
+            // Pass api-content-service's status on (429 = Open Trivia DB rate limit), not a blank 500
+            return ResponseEntity.status(e.status() > 0 ? e.status() : 502).build();
         }
     }
 
@@ -167,9 +168,9 @@ public class QuestionService {
             List<Question> questions = triviaInterface.refreshTrivia(req);
             return new ResponseEntity<>(questions, HttpStatus.CREATED);
         }
-        catch (Exception e) {
-            e.printStackTrace();
-            return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
+        catch (FeignException e) {
+            // Pass api-content-service's status on (429 = Open Trivia DB rate limit), not a blank 500
+            return ResponseEntity.status(e.status() > 0 ? e.status() : 502).build();
         }
     }
 }

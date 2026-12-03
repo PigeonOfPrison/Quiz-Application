@@ -10,6 +10,8 @@ export type StoredResult = {
   seconds: number;
   questions: PlayQuestion[];
   result: SubmitResult;
+  /** A quick-trivia round: scored in the browser, not saved. */
+  practice?: boolean;
 };
 
 const prefix = "qp.result.";

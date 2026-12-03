@@ -4,7 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { Button, ErrorNote } from "@/components/ui";
-import { data, type Answers, type PlayableQuiz } from "@/lib/data";
+import { data, type Answers, type PlayableQuiz, type PracticeQuiz } from "@/lib/data";
+import { scorePractice } from "./practice";
 import { saveResult } from "./resultStore";
 
 type Status = "answered" | "review" | "visited" | "fresh";
@@ -18,7 +19,11 @@ const statusStyle: Record<Status, string> = {
 
 const LETTERS = ["A", "B", "C", "D"];
 
-export function Player({ quiz }: { quiz: PlayableQuiz }) {
+/**
+ * Plays a saved quiz (scored by the backend, stored as an attempt) or, with
+ * `practice`, a practice round scored in the browser and never saved.
+ */
+export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; practice?: boolean }) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [index, setIndex] = useState(0);
@@ -69,10 +74,15 @@ export function Player({ quiz }: { quiz: PlayableQuiz }) {
     setSubmitting(true);
     setError(null);
     try {
-      const result = await data.submit(quiz.id, answers);
-      // A new attempt exists now: drop cached attempt lists so dashboard/catalogue/profile refetch
-      await queryClient.invalidateQueries({ queryKey: ["attempts"] });
-      const key = saveResult({ quizId: quiz.id, seconds, questions: quiz.questions, result });
+      let result;
+      if (practice && "key" in quiz) {
+        result = scorePractice(quiz, answers);
+      } else {
+        result = await data.submit(quiz.id, answers);
+        // A new attempt exists now: drop cached attempt lists so dashboard/catalogue/profile refetch
+        await queryClient.invalidateQueries({ queryKey: ["attempts"] });
+      }
+      const key = saveResult({ quizId: quiz.id, seconds, questions: quiz.questions, result, practice });
       router.push(`/result/?attempt=${key}`);
     } catch (err) {
       setError(err);

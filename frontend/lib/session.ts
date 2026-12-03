@@ -28,6 +28,21 @@ export function writeSession(s: Session | null) {
   listeners.forEach((l) => l(s));
 }
 
+let signedOutOnPurpose = false;
+
+/** Ends the session from a sign-out button. RequireAuth then skips the ?next= return path. */
+export function signOut() {
+  signedOutOnPurpose = true;
+  writeSession(null);
+}
+
+/** True once after signOut(); resets on read. */
+export function consumeSignOut(): boolean {
+  const v = signedOutOnPurpose;
+  signedOutOnPurpose = false;
+  return v;
+}
+
 export function onSessionChange(l: Listener) {
   listeners.add(l);
   return () => {

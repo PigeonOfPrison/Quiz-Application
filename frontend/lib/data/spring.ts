@@ -8,9 +8,10 @@ import {
   quizResponseSchema,
   quizSummarySchema,
   submitResultSchema,
+  triviaQuestionSchema,
 } from "@/lib/schemas";
 import { request } from "./http";
-import type { DataSource, PlayableQuiz } from "./types";
+import type { DataSource, PlayableQuiz, PracticeQuiz } from "./types";
 
 /** Adapter for the Spring Boot microservices behind the API gateway. */
 
@@ -23,6 +24,16 @@ function toPlayable(raw: z.infer<typeof quizResponseSchema>): PlayableQuiz {
       options: [q.option1, q.option2, q.option3, q.option4],
     })),
   };
+}
+
+function toPractice(raw: z.infer<typeof triviaQuestionSchema>[]): PracticeQuiz {
+  // Trivia questions have no ids; number them for this round only.
+  const questions = raw.map((q, i) => ({
+    id: i + 1,
+    text: q.questionTitle,
+    options: [q.option1, q.option2, q.option3, q.option4],
+  }));
+  return { id: 0, questions, key: Object.fromEntries(raw.map((q, i) => [i + 1, q.answer])) };
 }
 
 const json = (body: unknown) => JSON.stringify(body);
@@ -52,6 +63,9 @@ export const springDataSource: DataSource = {
 
   randomQuiz: async () => toPlayable(await request("/quiz/get/random", quizResponseSchema)),
 
+  quickTrivia: async () =>
+    toPractice(await request("/trivia/get?amount=10", z.array(triviaQuestionSchema))),
+
   createQuiz: (input) =>
     request("/quiz/create", quizSummarySchema, { method: "POST", body: json(input) }),
 
@@ -66,4 +80,9 @@ export const springDataSource: DataSource = {
   getProfile: () => request("/user/profile", profileSchema),
 
   updateProfile: (input) => request("/user/profile", profileSchema, { method: "PUT", body: json(input) }),
+
+  async saveTheme(theme) {
+    // keepalive: the save must survive a reload or navigation right after the click
+    await request("/user/profile/theme", profileSchema, { method: "PUT", body: json({ theme }), keepalive: true });
+  },
 };

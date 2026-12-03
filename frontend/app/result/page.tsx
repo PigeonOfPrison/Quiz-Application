@@ -22,13 +22,17 @@ function ResultView() {
       </div>
     );
 
-  const { result, questions, seconds, quizId } = stored;
+  const { result, questions, seconds, quizId, practice } = stored;
   const byId = new Map(result.results.map((r) => [r.id, r]));
   const pct = result.total ? Math.round((result.score / result.total) * 100) : 0;
 
   return (
     <div className="space-y-8">
-      <PageTitle eyebrow={`Quiz #${quizId} · ${Math.floor(seconds / 60)}m ${seconds % 60}s`}>Result</PageTitle>
+      <PageTitle
+        eyebrow={`${practice ? "Quick trivia · not saved" : `Quiz #${quizId}`} · ${Math.floor(seconds / 60)}m ${seconds % 60}s`}
+      >
+        Result
+      </PageTitle>
 
       <Panel className="flex flex-wrap items-end gap-8">
         <p className="font-mono">
@@ -37,8 +41,8 @@ function ResultView() {
         </p>
         <p className="font-mono text-ink-muted">{pct}%</p>
         <div className="ml-auto flex gap-3">
-          <ButtonLink href={`/play/?quiz=${quizId}`} variant="ghost">
-            Retry
+          <ButtonLink href={practice ? "/trivia/" : `/play/?quiz=${quizId}`} variant="ghost">
+            {practice ? "Another round" : "Retry"}
           </ButtonLink>
           <ButtonLink href="/quizzes/">Next quiz</ButtonLink>
         </div>

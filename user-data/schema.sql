@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS user_profile (
     target_exam      VARCHAR(50),
     target_year      INTEGER,
     bio              VARCHAR(500),
+    theme            VARCHAR(32),
     updated_at       TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT user_profile_age_range CHECK (age IS NULL OR age BETWEEN 10 AND 100),
     CONSTRAINT user_profile_grad_year CHECK (graduation_year IS NULL OR graduation_year BETWEEN 1950 AND 2100),
@@ -23,3 +24,6 @@ CREATE TABLE IF NOT EXISTS user_profile (
 );
 
 COMMENT ON TABLE user_profile IS 'Editable profile details; identity (username, email) stays in auth-service';
+
+-- Added in B6: the UI theme id (e.g. 'graphite'), applied on sign-in when the browser has none.
+ALTER TABLE user_profile ADD COLUMN IF NOT EXISTS theme VARCHAR(32);

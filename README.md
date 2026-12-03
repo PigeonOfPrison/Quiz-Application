@@ -225,12 +225,33 @@ The Notification Service uses Gmail SMTP (`smtp.gmail.com:587`, STARTTLS) with
 
 ## 🧪 Testing
 
-Run tests for individual services:
+**Backend unit tests** (no infrastructure needed): `@WebMvcTest` controller tests for quiz-service,
+question-service and user-data.
 
 ```bash
-cd <service-directory>
-./mvnw test
+cd quiz-service && ./mvnw test    # Git Bash; mvnw.cmd fails when the path contains a space
 ```
+
+**Integration tests**: every `@SpringBootTest` is tagged `@Tag("integration")` and excluded by default
+(`<excludedGroups>` in each pom), because it needs the live stack and the `.env` variables. Run them with:
+
+```bash
+./mvnw test -Dgroups=integration -DexcludedGroups=none
+```
+
+**Frontend end-to-end tests** (Playwright, in `frontend/e2e/`), one set of flows in two suites:
+sign-up → play → submit → result → dashboard, theme switching, and sign-out.
+
+| Suite | Command (in `frontend/`) | Needs |
+|-------|---------------------------|-------|
+| mocked | `npm run build`, then `npm run test:e2e` | Nothing else: serves `out/` on :3100 and stubs every gateway call |
+| stack | `npm run test:e2e:stack` | The Spring stack (`scripts/start-all.ps1`), the dev server on :3000 (or `E2E_BASE_URL`), at least one quiz, and `psql` on PATH for cleanup |
+
+The stack suite signs up one throwaway `e2e_*` account per run and its teardown deletes it (attempts,
+profile, roles, user). First time only: `npx playwright install chromium`.
+
+**CI** (`.github/workflows/ci.yml`) runs on every pull request: `mvnw -B test` per service, and for the
+frontend `npm ci`, lint, `tsc --noEmit`, `build` and the mocked Playwright suite.
 
 ## 📦 Building for Production
 

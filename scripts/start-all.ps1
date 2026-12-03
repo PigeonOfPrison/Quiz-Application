@@ -15,17 +15,25 @@
   .\scripts\start-all.ps1            # start everything
   .\scripts\start-all.ps1 -Build     # rebuild every jar first
   .\scripts\start-all.ps1 -Stop      # stop the Spring services (infra keeps running)
+  .\scripts\start-all.ps1 -Stop -Only user-data; .\scripts\start-all.ps1 -Build -Only user-data
 #>
 param(
     [switch]$Build,
     [switch]$Stop,
-    [switch]$NoInfra
+    [switch]$NoInfra,
+    # Limit -Stop / -Build / start to these services, e.g. -Only user-data,quiz-service
+    [string[]]$Only
 )
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
 $Services = @('api-gateway', 'auth-service', 'question-service', 'quiz-service',
               'api-content-service', 'notification-service', 'user-data')
+if ($Only) {
+    $unknown = @($Only | Where-Object { $Services -notcontains $_ })
+    if ($unknown.Count -gt 0) { throw "Unknown service(s): $($unknown -join ', ')" }
+    $Services = @($Services | Where-Object { $Only -contains $_ })
+}
 $Required = @('POSTGRES_USERNAME', 'POSTGRES_PASSWORD', 'JWT_SECRET_KEY', 'JWT_EXPIRATION',
               'MAIL_USERNAME', 'MAIL_PASSWORD')
 

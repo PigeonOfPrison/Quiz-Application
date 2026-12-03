@@ -11,7 +11,7 @@ import { Button, ErrorNote, Field, PageTitle, Panel, Skeleton } from "@/componen
 import { byCategory, summarize } from "@/features/dashboard/stats";
 import { data } from "@/lib/data";
 import type { Profile, ProfileInput } from "@/lib/schemas";
-import { writeSession } from "@/lib/session";
+import { signOut as endSession } from "@/lib/session";
 import { useSession } from "@/lib/useSession";
 
 const EXAMS = ["GATE CSE", "GATE DA", "GATE ECE", "GATE EE", "GATE ME", "Campus placements", "Other"];
@@ -72,7 +72,7 @@ function ProfileView() {
   };
 
   function signOut() {
-    writeSession(null);
+    endSession();
     // Drop every cached response so the next person on this browser never sees this user's data
     queryClient.clear();
     router.push("/signin/");
