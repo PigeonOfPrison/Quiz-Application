@@ -1,0 +1,17 @@
+[
+  { "category": "Science", "difficulty": "easy", "questionTitle": "What is the chemical symbol for gold?", "option1": "Ag", "option2": "Au", "option3": "Gd", "option4": "Go", "answer": "Au" },
+  { "category": "Science", "difficulty": "easy", "questionTitle": "How many bones are in the adult human body?", "option1": "186", "option2": "206", "option3": "226", "option4": "246", "answer": "206" },
+  { "category": "Science", "difficulty": "medium", "questionTitle": "Which gas makes up most of Earth's atmosphere?", "option1": "Oxygen", "option2": "Carbon dioxide", "option3": "Nitrogen", "option4": "Argon", "answer": "Nitrogen" },
+  { "category": "Geography", "difficulty": "easy", "questionTitle": "What is the largest ocean on Earth?", "option1": "Atlantic", "option2": "Indian", "option3": "Arctic", "option4": "Pacific", "answer": "Pacific" },
+  { "category": "Geography", "difficulty": "medium", "questionTitle": "Which river flows through Cairo?", "option1": "Nile", "option2": "Tigris", "option3": "Congo", "option4": "Niger", "answer": "Nile" },
+  { "category": "Geography", "difficulty": "medium", "questionTitle": "What is the capital of Australia?", "option1": "Sydney", "option2": "Melbourne", "option3": "Canberra", "option4": "Perth", "answer": "Canberra" },
+  { "category": "History", "difficulty": "easy", "questionTitle": "In which year did the first person walk on the Moon?", "option1": "1965", "option2": "1969", "option3": "1972", "option4": "1959", "answer": "1969" },
+  { "category": "History", "difficulty": "medium", "questionTitle": "Which ancient wonder stood in Alexandria?", "option1": "The Colossus", "option2": "The Lighthouse", "option3": "The Hanging Gardens", "option4": "The Mausoleum", "answer": "The Lighthouse" },
+  { "category": "Computers", "difficulty": "easy", "questionTitle": "What does CPU stand for?", "option1": "Central Processing Unit", "option2": "Computer Personal Unit", "option3": "Central Program Utility", "option4": "Core Processing Unit", "answer": "Central Processing Unit" },
+  { "category": "Computers", "difficulty": "medium", "questionTitle": "How many bits are in a byte?", "option1": "4", "option2": "8", "option3": "16", "option4": "32", "answer": "8" },
+  { "category": "Computers", "difficulty": "medium", "questionTitle": "Which company created the Java programming language?", "option1": "Microsoft", "option2": "Apple", "option3": "Sun Microsystems", "option4": "IBM", "answer": "Sun Microsystems" },
+  { "category": "Mathematics", "difficulty": "easy", "questionTitle": "What is the square root of 144?", "option1": "11", "option2": "12", "option3": "13", "option4": "14", "answer": "12" },
+  { "category": "Mathematics", "difficulty": "medium", "questionTitle": "How many degrees are in the interior angles of a triangle, added together?", "option1": "90", "option2": "180", "option3": "270", "option4": "360", "answer": "180" },
+  { "category": "Sports", "difficulty": "easy", "questionTitle": "How many players does a football (soccer) team have on the pitch?", "option1": "9", "option2": "10", "option3": "11", "option4": "12", "answer": "11" },
+  { "category": "Art", "difficulty": "easy", "questionTitle": "Who painted the Mona Lisa?", "option1": "Michelangelo", "option2": "Raphael", "option3": "Leonardo da Vinci", "option4": "Donatello", "answer": "Leonardo da Vinci" }
+]

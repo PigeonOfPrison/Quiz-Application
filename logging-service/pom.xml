@@ -27,6 +27,8 @@
 		<url/>
 	</scm>
 	<properties>
+		<!-- @Tag("integration") tests need live infra; run them with -Dgroups=integration -DexcludedGroups=none -->
+		<excludedGroups>integration</excludedGroups>
 		<java.version>21</java.version>
 	</properties>
 	<dependencies>

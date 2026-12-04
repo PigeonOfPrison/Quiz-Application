@@ -1,0 +1,6 @@
+[
+  { "title": "Demo: Every question type", "category": "Demo: Every type", "numQ": 9, "durationMinutes": null, "negativeMarking": false },
+  { "title": "Demo: Timed maths, negative marking", "category": "Demo: Maths", "numQ": 6, "durationMinutes": 5, "negativeMarking": true },
+  { "title": "Demo: Programming", "category": "Demo: Programming", "numQ": 7, "durationMinutes": 10, "negativeMarking": false },
+  { "title": "Demo: General knowledge", "category": "Demo: General", "numQ": 6, "durationMinutes": null, "negativeMarking": false }
+]

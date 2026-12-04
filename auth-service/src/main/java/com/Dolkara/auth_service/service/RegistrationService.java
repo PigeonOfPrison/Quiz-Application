@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -63,14 +64,26 @@ public class RegistrationService {
         return userRepo.findByEmail(email);
     }
 
-    public ResponseEntity<Map<String, String>> verify(Credentials cred) {
-        Authentication auth  = authManager
-                .authenticate(new UsernamePasswordAuthenticationToken(cred.getUsername(), cred.getPassword()));
+    public boolean usernameTaken(String username) {
+        return userRepo.findByUsername(username) != null;
+    }
 
-        return auth.isAuthenticated() ?
-                ResponseEntity.ok(Map.of("Bearer", jwtService.generateToken(cred.getUsername())))  :
-                ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Invalid credentials"));
-        //return jwtService.generateToken(cred.getUsername());
+    public ResponseEntity<Map<String, String>> verify(Credentials cred) {
+        try {
+            Authentication auth = authManager
+                    .authenticate(new UsernamePasswordAuthenticationToken(cred.getUsername(), cred.getPassword()));
+
+            if (auth.isAuthenticated()) {
+                // Same shape as the OAuth2 flow: {token, username}
+                return ResponseEntity.ok(Map.of(
+                        "token", jwtService.generateToken(cred.getUsername()),
+                        "username", cred.getUsername()));
+            }
+        }
+        catch (AuthenticationException e) {
+            // falls through to 401 below
+        }
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("error", "Invalid credentials"));
     }
 
 

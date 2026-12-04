@@ -2,6 +2,7 @@ package com.Dolkara.quiz_service.feign;
 
 import com.Dolkara.quiz_service.Model.QuestionWrapper;
 import com.Dolkara.quiz_service.Model.Response;
+import com.Dolkara.quiz_service.Model.ReviewItem;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,6 +20,9 @@ public interface QuizInterface {
 
     @PostMapping("question/getQuestions")
     public ResponseEntity<List<QuestionWrapper>> getQuestionsFromId(@RequestBody List<Integer> ids);
+
+    @PostMapping("question/review")
+    public ResponseEntity<List<ReviewItem>> review(@RequestBody List<Response> responses);
 
     @PostMapping("question/getScore")
     public ResponseEntity<Integer> getScore(@RequestBody List<Response> responses);

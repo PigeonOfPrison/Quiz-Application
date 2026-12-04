@@ -1,0 +1,9 @@
+type,category,difficulty,questionTitle,option1,option2,option3,option4,answerOptions,answerMin,answerMax,hint,explanation
+MCQ,Demo: CSV sample,easy,"What is $7 \times 8$?",$54$,$56$,$58$,$64$,2,,,,"$7 \times 8 = 56$."
+MSQ,Demo: CSV sample,medium,"Which of these are valid Python literals?
+
+```python
+a = 0x1F
+b = 1_000
+```",`0x1F`,`1_000`,`1e`,`0b2`,"1,2",,,,"`0x1F` and `1_000` are valid; `1e` needs an exponent and `0b2` is not binary."
+NAT,Demo: CSV sample,easy,"How many sides does a hexagon have?",,,,,,6,,Think of a honeycomb cell.,
