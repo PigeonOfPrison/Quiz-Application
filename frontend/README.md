@@ -11,7 +11,8 @@ npm run dev                  # http://localhost:3000 (allowed by the gateway's C
 npm run build                # writes the static site to out/
 ```
 
-The Spring backend must be running behind the gateway on `http://localhost:8765`.
+The Spring backend must be running behind the gateway on `http://localhost:8765`, unless you use
+demo mode: `NEXT_PUBLIC_DATA_SOURCE=demo`, or "Try the demo" on the sign-in page (see the root README).
 
 ## Layout
 
@@ -20,6 +21,7 @@ The Spring backend must be running behind the gateway on `http://localhost:8765`
 | `app/` | Routes. Runtime ids use query params (`/play/?quiz=12`) because a static export can't pre-render unknown ids. |
 | `app/globals.css` | Design tokens. Exam Hall (light) and Blueprint (dark). Restyle here only. |
 | `components/ui.tsx` | Buttons, panels, fields. Token classes only. |
-| `lib/data/` | `DataSource` interface + `spring.ts` adapter. Screens never call `fetch`. |
+| `lib/data/` | `DataSource` interface, `spring.ts` adapter and `demo/` (in-browser backend). Screens never call `fetch`. |
+| `demo/` | Demo questions, quizzes and trivia: demo mode's seed, and what `scripts/load-demo.ps1` imports. |
 | `lib/schemas.ts` | Zod schemas for every gateway response. |
 | `features/` | Player, result store, dashboard activity grid. |

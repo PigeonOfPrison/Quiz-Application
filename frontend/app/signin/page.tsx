@@ -5,6 +5,7 @@ import { Suspense, useState } from "react";
 import { Button, ErrorNote, Field, PageTitle, Panel } from "@/components/ui";
 import { data, type OAuthProvider } from "@/lib/data";
 import { writeSession } from "@/lib/session";
+import { switchDataMode, useDataMode } from "@/lib/useDataMode";
 
 function SignInForm() {
   const router = useRouter();
@@ -12,6 +13,7 @@ function SignInForm() {
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [form, setForm] = useState({ username: "", password: "", email: "" });
   const [busy, setBusy] = useState(false);
+  const dataMode = useDataMode();
   const [error, setError] = useState<unknown>(null);
 
   async function submit(e: React.FormEvent) {
@@ -91,6 +93,19 @@ function SignInForm() {
           {mode === "signin" ? "Create one" : "Sign in"}
         </button>
       </p>
+      {dataMode === "demo" ? (
+        <p className="mt-6 rounded-token border border-review px-3 py-2 text-sm text-ink-muted">
+          <strong className="text-review">Demo mode.</strong> Any username and password work, and every demo
+          account can open the admin screen. Your data stays in this browser; nothing is sent anywhere.
+        </p>
+      ) : (
+        <p className="mt-6 text-center text-sm text-ink-muted">
+          Just looking?{" "}
+          <button className="link text-ink" onClick={() => switchDataMode("demo")}>
+            Try the demo with sample data
+          </button>
+        </p>
+      )}
     </div>
   );
 }

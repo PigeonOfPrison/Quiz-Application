@@ -3,6 +3,9 @@ import { readSession, writeSession } from "@/lib/session";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8765";
 
+/** Window event fired when a request can't reach the gateway at all (network error, not an HTTP error). */
+export const BACKEND_UNREACHABLE = "qp-backend-unreachable";
+
 export class ApiError extends Error {
   constructor(
     public status: number,
@@ -35,6 +38,8 @@ export async function request<S extends ZodTypeAny>(
       },
     });
   } catch {
+    // Lets BackendNotice offer demo mode
+    window.dispatchEvent(new Event(BACKEND_UNREACHABLE));
     throw new ApiError(0, "Can't reach the server. Is the API gateway running?");
   }
 

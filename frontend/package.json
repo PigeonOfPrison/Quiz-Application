@@ -7,7 +7,7 @@
     "build": "next build --turbopack",
     "start": "next start",
     "lint": "eslint",
-    "test:e2e": "playwright test --project=mocked",
+    "test:e2e": "playwright test --project=mocked --project=demo",
     "test:e2e:stack": "playwright test --project=stack"
   },
   "dependencies": {

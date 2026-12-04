@@ -1,6 +1,6 @@
-<#
+﻿<#
 .SYNOPSIS
-  Loads the demo question bank (question-service/demo/questions.json) and builds the demo quizzes (B9).
+  Loads the demo question bank (frontend/demo/questions.json and quizzes.json) and builds the demo quizzes.
 
 .DESCRIPTION
   Signs in through the gateway as an admin, dry-runs the import, imports the 28 demo questions
@@ -23,14 +23,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $Root = Split-Path -Parent $PSScriptRoot
-$File = Join-Path $Root 'question-service/demo/questions.json'
+$File = Join-Path $Root 'frontend/demo/questions.json'
 
-$Quizzes = @(
-    @{ title = 'Demo: Every question type'; category = 'Demo: Every type'; numQ = 9; durationMinutes = $null; negativeMarking = $false },
-    @{ title = 'Demo: Timed maths, negative marking'; category = 'Demo: Maths'; numQ = 6; durationMinutes = 5; negativeMarking = $true },
-    @{ title = 'Demo: Programming'; category = 'Demo: Programming'; numQ = 7; durationMinutes = 10; negativeMarking = $false },
-    @{ title = 'Demo: General knowledge'; category = 'Demo: General'; numQ = 6; durationMinutes = $null; negativeMarking = $false }
-)
+$Quizzes = [System.IO.File]::ReadAllText((Join-Path $Root 'frontend/demo/quizzes.json'), [System.Text.Encoding]::UTF8) | ConvertFrom-Json
 
 if ($env:QP_PASSWORD) {
     $password = $env:QP_PASSWORD

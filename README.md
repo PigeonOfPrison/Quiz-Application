@@ -182,7 +182,7 @@ ON CONFLICT DO NOTHING;
 The user then signs out and in again, so the new token carries the role and the Admin link appears.
 
 ### Demo content
-`question-service/demo/questions.json` holds 28 questions in four `Demo: ...` categories:
+`frontend/demo/questions.json` holds 28 questions in four `Demo: ...` categories:
 MCQ, MSQ and NAT (exact and range answers, a negative one), KaTeX, code in five languages,
 Markdown tables and quotes, hints and explanations. Load it, plus four demo quizzes (one with
 a time limit and negative marking), with an admin account:
@@ -191,7 +191,37 @@ a time limit and negative marking), with an admin account:
 .\scripts\load-demo.ps1 -Username <admin>
 ```
 
-It is safe to run again. `question-service/demo/sample.csv` is a three-row example of the CSV import format.
+It is safe to run again. `frontend/demo/sample.csv` is a three-row example of the CSV import format.
+The same files (plus `quizzes.json` and `trivia.json`) seed the frontend's demo mode, below.
+
+### Demo mode (no backend)
+The frontend can run with no Spring services at all. In demo mode a complete backend runs in the
+browser (`frontend/lib/data/demo/`): sign-in with any username and password (every demo account is
+an admin), the four demo quizzes, scoring with the same rules as the services, a few weeks of sample
+history per new account, Revise, bookmarks and the admin screen. Data lives in the browser's
+localStorage; Profile → "Reset demo data" starts over.
+
+- **Fixed at build time:** `NEXT_PUBLIC_DATA_SOURCE=demo npm run build` makes a site that only runs
+  in demo mode (use this for static hosting).
+- **Per browser:** in a normal build, the sign-in page offers "Try the demo", and when the gateway
+  can't be reached a notice offers it too. Profile → "Use the real backend" switches back.
+
+### Deploying the demo to Cloudflare Pages
+Pages → Create → Connect to Git → this repository, with these build settings:
+
+| Setting | Value |
+| --- | --- |
+| Production branch | the branch to publish (e.g. `master` once this work is merged) |
+| Framework preset | None |
+| Root directory | `frontend` |
+| Build command | `npm run build` |
+| Build output directory | `out` |
+| Environment variables | `NEXT_PUBLIC_DATA_SOURCE` = `demo`, `NODE_VERSION` = `22` |
+
+The site is fully static (`output: "export"`, `trailingSlash: true`), so no Worker or Function
+runs. To point a deployed build at a real gateway instead, set `NEXT_PUBLIC_DATA_SOURCE=spring` and
+`NEXT_PUBLIC_API_URL` to the gateway's public URL, and add the Pages domain to the gateway's
+allowed CORS origins.
 
 ### Revision
 The Revise page (`/revise`) lists the questions a user last answered wrong (`GET /quiz/mistakes`)

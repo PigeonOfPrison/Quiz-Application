@@ -1,9 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * Two suites over the same user flows:
+ * Three suites over the same user flows:
  *  - mocked: the exported site (out/) with every gateway call stubbed by page.route. Fast, no backend;
  *    this is what CI runs. Needs `npm run build` first.
+ *  - demo:   the same exported site in demo mode (lib/data/demo), every gateway request refused. Also CI.
  *  - stack:  the real thing. Expects the Spring stack on :8765 (scripts/start-all.ps1) and the
  *    frontend at E2E_BASE_URL (default: the dev server on :3000). Creates e2e_* accounts.
  */
@@ -21,6 +22,12 @@ export default defineConfig({
     {
       name: "mocked",
       testDir: "e2e/mocked",
+      use: { baseURL: `http://localhost:${MOCKED_PORT}` },
+    },
+    {
+      // Demo mode on the same exported site: the in-browser backend, with the gateway blocked
+      name: "demo",
+      testDir: "e2e/demo",
       use: { baseURL: `http://localhost:${MOCKED_PORT}` },
     },
     {

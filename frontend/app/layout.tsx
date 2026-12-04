@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Inter, JetBrains_Mono, Newsreader } from "next/font/google";
+import { BackendNotice } from "@/components/BackendNotice";
 import { SiteHeader } from "@/components/SiteHeader";
 import { themeBootScript } from "@/lib/themes";
 import { Providers } from "./providers";
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-screen antialiased">
         <Providers>
           <SiteHeader />
+          <BackendNotice />
           <main className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8">{children}</main>
         </Providers>
       </body>

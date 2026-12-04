@@ -9,9 +9,10 @@ import { initials } from "@/components/SiteHeader";
 import { ThemeGallery } from "@/components/ThemeControls";
 import { Button, ErrorNote, Field, PageTitle, Panel, Skeleton } from "@/components/ui";
 import { byCategory, summarize } from "@/features/dashboard/stats";
-import { data } from "@/lib/data";
+import { data, demoOnly, resetDemoData } from "@/lib/data";
 import type { Profile, ProfileInput } from "@/lib/schemas";
-import { signOut as endSession } from "@/lib/session";
+import { signOut as endSession, writeSession } from "@/lib/session";
+import { switchDataMode, useDataMode } from "@/lib/useDataMode";
 import { useSession } from "@/lib/useSession";
 
 const EXAMS = ["GATE CSE", "GATE DA", "GATE ECE", "GATE EE", "GATE ME", "Campus placements", "Other"];
@@ -44,6 +45,7 @@ const toInput = (f: Form): ProfileInput => ({
 
 function ProfileView() {
   const { session } = useSession();
+  const mode = useDataMode();
   const queryClient = useQueryClient();
   const router = useRouter();
   const profile = useQuery({ queryKey: ["profile"], queryFn: data.getProfile });
@@ -118,6 +120,8 @@ function ProfileView() {
               </Button>
             </div>
           </Panel>
+
+          {mode === "demo" && <DemoPanel />}
 
           <Panel>
             <h2 className="mb-4 font-serif text-lg font-semibold">Practice so far</h2>
@@ -216,6 +220,50 @@ function ProfileView() {
         </div>
       </Panel>
     </div>
+  );
+}
+
+/** Demo mode only: what it is, and how to start over or leave it. */
+function DemoPanel() {
+  const [confirming, setConfirming] = useState(false);
+  return (
+    <Panel id="demo" className="space-y-3">
+      <h2 className="font-serif text-lg font-semibold">Demo mode</h2>
+      <p className="text-sm text-ink-muted">
+        You&apos;re using sample data that lives only in this browser. Quizzes, attempts, bookmarks and admin edits
+        are all kept here and never sent anywhere.
+      </p>
+      {confirming ? (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-wrong">Erase every demo account and change?</span>
+          <Button
+            variant="danger"
+            className="px-3 py-1.5"
+            onClick={() => {
+              resetDemoData();
+              writeSession(null);
+              window.location.assign("/signin/");
+            }}
+          >
+            Yes, reset
+          </Button>
+          <Button variant="ghost" className="px-3 py-1.5" onClick={() => setConfirming(false)}>
+            Keep
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <Button variant="ghost" onClick={() => setConfirming(true)}>
+            Reset demo data
+          </Button>
+          {!demoOnly && (
+            <Button variant="ghost" onClick={() => switchDataMode("spring")}>
+              Use the real backend
+            </Button>
+          )}
+        </div>
+      )}
+    </Panel>
   );
 }
 

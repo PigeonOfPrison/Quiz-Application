@@ -58,7 +58,8 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      # The "mocked" project: the exported site with every gateway call stubbed
+      # The "mocked" and "demo" projects: the exported site with every gateway call stubbed,
+      # and the same site in demo mode with the gateway blocked
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()
