@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { ButtonLink, PageTitle, Panel, Skeleton } from "@/components/ui";
 import { loadResult, type StoredResult } from "@/features/player/resultStore";
+import { formatScore } from "@/lib/format";
 
 function ResultView() {
   const key = useSearchParams().get("attempt") ?? "";
@@ -25,6 +26,11 @@ function ResultView() {
   const { result, questions, seconds, quizId, practice } = stored;
   const byId = new Map(result.results.map((r) => [r.id, r]));
   const pct = result.total ? Math.round((result.score / result.total) * 100) : 0;
+  // Results stored before B2 have no counts: derive them from the review
+  const correct = result.correct ?? result.results.filter((r) => r.correct).length;
+  const wrong = result.wrong ?? result.results.filter((r) => r.chosen && !r.correct).length;
+  const skipped = result.total - correct - wrong;
+  const penalty = result.negativeMarking ? wrong / 3 : 0;
 
   return (
     <div className="space-y-8">
@@ -36,10 +42,21 @@ function ResultView() {
 
       <Panel className="flex flex-wrap items-end gap-8">
         <p className="font-mono">
-          <span className="font-serif text-6xl font-semibold text-mark">{result.score}</span>
+          <span className="font-serif text-6xl font-semibold text-mark">{formatScore(result.score)}</span>
           <span className="text-2xl text-ink-muted"> / {result.total}</span>
         </p>
-        <p className="font-mono text-ink-muted">{pct}%</p>
+        <div className="space-y-1 font-mono text-sm text-ink-muted">
+          <p>{pct}%</p>
+          <p>
+            <span className="text-correct">{correct} correct</span> · <span className="text-wrong">{wrong} wrong</span> ·{" "}
+            {skipped} skipped
+          </p>
+          {result.negativeMarking && (
+            <p>
+              Negative marking: {correct} − {wrong}/3 = {formatScore(result.score)} (−{formatScore(penalty)})
+            </p>
+          )}
+        </div>
         <div className="ml-auto flex gap-3">
           <ButtonLink href={practice ? "/trivia/" : `/play/?quiz=${quizId}`} variant="ghost">
             {practice ? "Another round" : "Retry"}

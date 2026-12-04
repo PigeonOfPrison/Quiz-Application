@@ -16,8 +16,11 @@ CREATE TABLE IF NOT EXISTS quiz (
     title VARCHAR(255) NOT NULL,
     category VARCHAR(100),
     number_of_questions INTEGER NOT NULL DEFAULT 0,
+    duration_minutes INTEGER,
+    negative_marking BOOLEAN NOT NULL DEFAULT false,
     CONSTRAINT quiz_title_not_empty CHECK (title <> ''),
-    CONSTRAINT quiz_number_positive CHECK (number_of_questions >= 0)
+    CONSTRAINT quiz_number_positive CHECK (number_of_questions >= 0),
+    CONSTRAINT quiz_duration_range CHECK (duration_minutes IS NULL OR duration_minutes BETWEEN 1 AND 600)
 );
 
 -- ============================================
@@ -54,13 +57,40 @@ CREATE TABLE IF NOT EXISTS quiz_attempt (
     user_id BIGINT,
     quiz_title VARCHAR(255),
     category VARCHAR(255),
-    score INTEGER NOT NULL,
+    score NUMERIC(7,2) NOT NULL,
+    correct INTEGER NOT NULL DEFAULT 0,
+    wrong INTEGER NOT NULL DEFAULT 0,
+    negative_marking BOOLEAN NOT NULL DEFAULT false,
     total INTEGER NOT NULL,
     submitted_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    CONSTRAINT quiz_attempt_score_range CHECK (score >= 0 AND score <= total)
+    -- score is in marks: correct - wrong/3 under negative marking, so it can go below 0
+    CONSTRAINT quiz_attempt_score_range CHECK (score <= total),
+    CONSTRAINT quiz_attempt_counts CHECK (correct >= 0 AND wrong >= 0 AND correct + wrong <= total)
 );
 
 CREATE INDEX IF NOT EXISTS idx_quiz_attempt_user_time ON quiz_attempt(user_id, submitted_at DESC);
+
+-- ============================================
+-- Migration B2 (timed quizzes, negative marking) for databases created before it.
+-- Safe to re-run. Existing attempts keep their score as correct answers.
+-- ============================================
+ALTER TABLE quiz ADD COLUMN IF NOT EXISTS duration_minutes INTEGER;
+ALTER TABLE quiz ADD COLUMN IF NOT EXISTS negative_marking BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE quiz DROP CONSTRAINT IF EXISTS quiz_duration_range;
+ALTER TABLE quiz ADD CONSTRAINT quiz_duration_range
+    CHECK (duration_minutes IS NULL OR duration_minutes BETWEEN 1 AND 600);
+
+ALTER TABLE quiz_attempt ADD COLUMN IF NOT EXISTS correct INTEGER;
+UPDATE quiz_attempt SET correct = score WHERE correct IS NULL;
+ALTER TABLE quiz_attempt ALTER COLUMN correct SET DEFAULT 0, ALTER COLUMN correct SET NOT NULL;
+ALTER TABLE quiz_attempt ADD COLUMN IF NOT EXISTS wrong INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE quiz_attempt ADD COLUMN IF NOT EXISTS negative_marking BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE quiz_attempt DROP CONSTRAINT IF EXISTS quiz_attempt_score_range;
+ALTER TABLE quiz_attempt ALTER COLUMN score TYPE NUMERIC(7,2);
+ALTER TABLE quiz_attempt ADD CONSTRAINT quiz_attempt_score_range CHECK (score <= total);
+ALTER TABLE quiz_attempt DROP CONSTRAINT IF EXISTS quiz_attempt_counts;
+ALTER TABLE quiz_attempt ADD CONSTRAINT quiz_attempt_counts
+    CHECK (correct >= 0 AND wrong >= 0 AND correct + wrong <= total);
 
 -- ============================================
 -- Sample Data (Optional - uncomment to insert)
@@ -88,6 +118,8 @@ COMMENT ON COLUMN quiz.id IS 'Auto-generated primary key';
 COMMENT ON COLUMN quiz.title IS 'Title of the quiz';
 COMMENT ON COLUMN quiz.category IS 'Category of the quiz (e.g., Programming, Math, General)';
 COMMENT ON COLUMN quiz.number_of_questions IS 'Total number of questions in the quiz';
+COMMENT ON COLUMN quiz.duration_minutes IS 'Time limit in minutes; NULL = untimed';
+COMMENT ON COLUMN quiz.negative_marking IS 'A wrong answer costs 1/3 of a mark';
 
 COMMENT ON COLUMN quiz_question_ids.quiz_id IS 'Foreign key referencing quiz.id';
 COMMENT ON COLUMN quiz_question_ids.question_ids IS 'ID of a question from the question-service';

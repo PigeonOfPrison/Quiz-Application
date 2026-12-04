@@ -9,7 +9,8 @@ export function dayKey(d: Date) {
 
 export function summarize(attempts: Attempt[]) {
   const answered = attempts.reduce((s, a) => s + a.total, 0);
-  const correct = attempts.reduce((s, a) => s + a.score, 0);
+  // Accuracy counts correct answers, not marks, so negative marking doesn't skew it
+  const correct = attempts.reduce((s, a) => s + a.correct, 0);
   const days = new Set(attempts.map((a) => dayKey(new Date(a.submittedAt))));
 
   // Streak: consecutive days with an attempt, ending today (or yesterday, so it
@@ -33,18 +34,18 @@ export function summarize(attempts: Attempt[]) {
 }
 
 export function byCategory(attempts: Attempt[]) {
-  const acc = new Map<string, { score: number; total: number }>();
+  const acc = new Map<string, { correct: number; total: number }>();
   for (const a of attempts) {
     const k = a.category ?? "Uncategorised";
-    const v = acc.get(k) ?? { score: 0, total: 0 };
-    acc.set(k, { score: v.score + a.score, total: v.total + a.total });
+    const v = acc.get(k) ?? { correct: 0, total: 0 };
+    acc.set(k, { correct: v.correct + a.correct, total: v.total + a.total });
   }
   return [...acc.entries()]
-    .map(([category, v]) => ({ category, pct: v.total ? Math.round((v.score / v.total) * 100) : 0, total: v.total }))
+    .map(([category, v]) => ({ category, pct: v.total ? Math.round((v.correct / v.total) * 100) : 0, total: v.total }))
     .sort((a, b) => a.pct - b.pct); // weakest first
 }
 
-/** Best score per quiz id, for the catalogue. */
+/** Best score (in marks) per quiz id, for the catalogue. */
 export function bestByQuiz(attempts: Attempt[]) {
   const best = new Map<number, { score: number; total: number }>();
   for (const a of attempts) {

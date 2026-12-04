@@ -24,6 +24,14 @@ public class Quiz {
     @Column(name = "number_of_questions")
     private int numberOfQuestions;
 
+    /** Time limit in minutes; null = untimed. */
+    @Column(name = "duration_minutes")
+    private Integer durationMinutes;
+
+    /** A wrong answer costs 1/3 of a mark (a skipped one costs nothing). */
+    @Column(name = "negative_marking", nullable = false)
+    private boolean negativeMarking;
+
     // can't make
     @ElementCollection
     private List<Integer> questionIds;

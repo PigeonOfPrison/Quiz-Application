@@ -9,7 +9,20 @@ export type PlayQuestion = {
 
 export type PlayableQuiz = {
   id: number;
+  title: string | null;
+  /** Time limit in minutes; null = untimed (the player counts up instead). */
+  durationMinutes: number | null;
+  /** A wrong answer costs 1/3 of a mark; a skipped one costs nothing. */
+  negativeMarking: boolean;
   questions: PlayQuestion[];
+};
+
+export type CreateQuizInput = {
+  title: string;
+  category: string;
+  numQ: number;
+  durationMinutes: number | null;
+  negativeMarking: boolean;
 };
 
 /** A practice round scored in the browser: nothing is saved as an attempt. */
@@ -41,7 +54,7 @@ export interface DataSource {
   randomQuiz(): Promise<PlayableQuiz>;
   /** 10 Open Trivia DB questions for a quick, unsaved round. */
   quickTrivia(): Promise<PracticeQuiz>;
-  createQuiz(input: { title: string; category: string; numQ: number }): Promise<QuizSummary>;
+  createQuiz(input: CreateQuizInput): Promise<QuizSummary>;
 
   submit(quizId: number, answers: Answers): Promise<SubmitResult>;
   listAttempts(): Promise<Attempt[]>;

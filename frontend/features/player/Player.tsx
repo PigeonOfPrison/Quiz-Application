@@ -2,9 +2,10 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, ErrorNote } from "@/components/ui";
 import { data, type Answers, type PlayableQuiz, type PracticeQuiz } from "@/lib/data";
+import { formatClock } from "@/lib/format";
 import { scorePractice } from "./practice";
 import { saveResult } from "./resultStore";
 
@@ -19,9 +20,19 @@ const statusStyle: Record<Status, string> = {
 
 const LETTERS = ["A", "B", "C", "D"];
 
+/** Countdown colour: calm, then the review colour at 10 min left, then the wrong colour at 2 min. */
+function clockTone(remaining: number | null) {
+  if (remaining === null) return "text-ink-muted";
+  if (remaining <= 120) return "text-wrong";
+  if (remaining <= 600) return "text-review";
+  return "text-ink";
+}
+
 /**
  * Plays a saved quiz (scored by the backend, stored as an attempt) or, with
  * `practice`, a practice round scored in the browser and never saved.
+ * A quiz with a duration counts down and submits itself at 0; anything else
+ * (practice rounds included) counts up.
  */
 export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; practice?: boolean }) {
   const router = useRouter();
@@ -30,16 +41,26 @@ export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; 
   const [answers, setAnswers] = useState<Answers>({});
   const [marked, setMarked] = useState<Set<number>>(new Set());
   const [visited, setVisited] = useState<Set<number>>(new Set([quiz.questions[0]?.id]));
-  const [seconds, setSeconds] = useState(0);
+  // Time comes from the wall clock, not from counting ticks, so a throttled
+  // background tab can't stretch the limit.
+  const [startedAt] = useState(() => Date.now());
+  const [now, setNow] = useState(startedAt);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const submittedRef = useRef(false);
+  const autoSubmittedRef = useRef(false);
 
   const total = quiz.questions.length;
   const q = quiz.questions[index];
   const answeredCount = Object.keys(answers).length;
 
+  const limit = !practice && quiz.durationMinutes ? quiz.durationMinutes * 60 : null;
+  const elapsed = Math.floor((now - startedAt) / 1000);
+  const remaining = limit === null ? null : Math.max(0, limit - elapsed);
+  const timeUp = remaining === 0;
+
   useEffect(() => {
-    const t = setInterval(() => setSeconds((s) => s + 1), 1000);
+    const t = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(t);
   }, []);
 
@@ -53,8 +74,10 @@ export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; 
   );
 
   const choose = useCallback(
-    (option: string) => setAnswers((a) => ({ ...a, [q.id]: option })),
-    [q],
+    (option: string) => {
+      if (!timeUp) setAnswers((a) => ({ ...a, [q.id]: option }));
+    },
+    [q, timeUp],
   );
 
   const toggleMark = useCallback(
@@ -68,32 +91,51 @@ export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; 
     [q],
   );
 
-  async function submit() {
-    const unanswered = total - answeredCount;
-    if (unanswered > 0 && !window.confirm(`${unanswered} question(s) unanswered. Submit anyway?`)) return;
-    setSubmitting(true);
-    setError(null);
-    try {
-      let result;
-      if (practice && "key" in quiz) {
-        result = scorePractice(quiz, answers);
-      } else {
-        result = await data.submit(quiz.id, answers);
-        // A new attempt exists now: drop cached attempt lists so dashboard/catalogue/profile refetch
-        await queryClient.invalidateQueries({ queryKey: ["attempts"] });
+  const submit = useCallback(
+    async (auto = false) => {
+      if (submittedRef.current) return;
+      const unanswered = total - answeredCount;
+      // Once time is up there's nothing to go back to, so no confirm dialog
+      if (!auto && !timeUp && unanswered > 0 && !window.confirm(`${unanswered} question(s) unanswered. Submit anyway?`))
+        return;
+      submittedRef.current = true;
+      setSubmitting(true);
+      setError(null);
+      const spent = Math.floor((Date.now() - startedAt) / 1000);
+      const seconds = limit === null ? spent : Math.min(spent, limit);
+      try {
+        let result;
+        if (practice && "key" in quiz) {
+          result = scorePractice(quiz, answers);
+        } else {
+          result = await data.submit(quiz.id, answers);
+          // A new attempt exists now: drop cached attempt lists so dashboard/catalogue/profile refetch
+          await queryClient.invalidateQueries({ queryKey: ["attempts"] });
+        }
+        const key = saveResult({ quizId: quiz.id, seconds, questions: quiz.questions, result, practice });
+        router.push(`/result/?attempt=${key}`);
+      } catch (err) {
+        // Leave it to the Submit button: no automatic retries against a failing backend
+        submittedRef.current = false;
+        setError(err);
+        setSubmitting(false);
       }
-      const key = saveResult({ quizId: quiz.id, seconds, questions: quiz.questions, result, practice });
-      router.push(`/result/?attempt=${key}`);
-    } catch (err) {
-      setError(err);
-      setSubmitting(false);
+    },
+    [total, answeredCount, timeUp, startedAt, limit, practice, quiz, answers, queryClient, router],
+  );
+
+  // Time's up: submit what there is, once
+  useEffect(() => {
+    if (timeUp && !autoSubmittedRef.current) {
+      autoSubmittedRef.current = true;
+      void submit(true);
     }
-  }
+  }, [timeUp, submit]);
 
   // Keyboard: 1-4 answer, ←/→ move, M marks for review
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey || timeUp) return;
       const n = Number(e.key);
       if (n >= 1 && n <= q.options.length) choose(q.options[n - 1]);
       else if (e.key === "ArrowRight") go(index + 1);
@@ -102,7 +144,7 @@ export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; 
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [q, index, choose, go, toggleMark]);
+  }, [q, index, choose, go, toggleMark, timeUp]);
 
   function statusOf(id: number): Status {
     if (marked.has(id)) return "review";
@@ -111,8 +153,6 @@ export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; 
     return "fresh";
   }
 
-  const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
-  const ss = String(seconds % 60).padStart(2, "0");
 
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
@@ -121,10 +161,22 @@ export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; 
           <p className="font-mono text-sm text-ink-muted">
             Question <span className="text-2xl text-ink">{String(index + 1).padStart(2, "0")}</span> / {total}
           </p>
-          <p className="font-mono text-sm text-ink-muted" aria-label="Time elapsed">
-            {mm}:{ss}
-          </p>
+          {remaining === null ? (
+            <p role="timer" className="font-mono text-sm text-ink-muted" aria-label="Time elapsed">
+              {formatClock(elapsed)}
+            </p>
+          ) : (
+            <p role="timer" className={`font-mono text-lg font-semibold ${clockTone(remaining)}`} aria-label="Time left">
+              {formatClock(remaining)}
+            </p>
+          )}
         </div>
+
+        {timeUp && (
+          <p role="status" className="mb-4 rounded-token border border-wrong px-4 py-2 text-sm text-wrong">
+            Time&apos;s up. {submitting ? "Submitting your answers…" : "Your answers are locked; submit them below."}
+          </p>
+        )}
 
         <h2 className="font-serif text-2xl leading-snug">{q.text}</h2>
 
@@ -135,6 +187,7 @@ export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; 
               <li key={i}>
                 <button
                   onClick={() => choose(opt)}
+                  disabled={timeUp}
                   aria-pressed={selected}
                   className={`interactive flex w-full items-center gap-4 rounded-token border px-4 py-3 text-left ${
                     selected ? "border-accent bg-surface" : "border-rule hover:border-ink-muted hover:bg-ink/5"
@@ -166,7 +219,7 @@ export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; 
           {index < total - 1 ? (
             <Button onClick={() => go(index + 1)}>Next →</Button>
           ) : (
-            <Button onClick={submit} disabled={submitting}>
+            <Button onClick={() => submit()} disabled={submitting}>
               {submitting ? "Submitting…" : "Submit"}
             </Button>
           )}
@@ -180,6 +233,12 @@ export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; 
         <p className="mb-3 font-mono text-xs uppercase tracking-widest text-ink-muted">
           Palette · {answeredCount}/{total} answered
         </p>
+        {(limit !== null || (!practice && quiz.negativeMarking)) && (
+          <p className="mb-3 text-xs text-ink-muted">
+            {limit !== null && `${quiz.durationMinutes} min; submits itself when the clock reaches 00:00. `}
+            {!practice && quiz.negativeMarking && "Negative marking: a wrong answer costs ⅓ mark, a skipped one costs nothing."}
+          </p>
+        )}
         <div className="grid grid-cols-8 gap-2 sm:grid-cols-10 lg:grid-cols-6">
           {quiz.questions.map((qq, i) => (
             <button
@@ -207,7 +266,7 @@ export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; 
           </li>
           <li className="pt-1 font-mono">1–4 answer · ←/→ move · M mark</li>
         </ul>
-        <Button onClick={submit} disabled={submitting} className="mt-6 w-full">
+        <Button onClick={() => submit()} disabled={submitting} className="mt-6 w-full">
           Submit test
         </Button>
       </aside>

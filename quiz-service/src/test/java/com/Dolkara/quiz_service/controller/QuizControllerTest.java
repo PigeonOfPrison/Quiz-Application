@@ -1,5 +1,8 @@
 package com.Dolkara.quiz_service.controller;
 
+import com.Dolkara.quiz_service.Model.Quiz;
+import com.Dolkara.quiz_service.Model.QuizDto;
+import com.Dolkara.quiz_service.Model.QuizResponse;
 import com.Dolkara.quiz_service.Model.QuizSummary;
 import com.Dolkara.quiz_service.Model.ReviewItem;
 import com.Dolkara.quiz_service.Model.SubmitResult;
@@ -12,9 +15,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.util.List;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
@@ -37,20 +43,60 @@ class QuizControllerTest {
     @Test
     void allQuizzesReturnsSummaries() throws Exception {
         when(quizService.getAllQuizzes()).thenReturn(ResponseEntity.ok(List.of(
-                new QuizSummary(3, "Java basics", "java", 5))));
+                new QuizSummary(3, "Java basics", "java", 5, 30, true),
+                new QuizSummary(2, "Untimed", "java", 4, null, false))));
 
         mvc.perform(get("/quiz/all"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(3))
                 .andExpect(jsonPath("$[0].title").value("Java basics"))
-                .andExpect(jsonPath("$[0].numberOfQuestions").value(5));
+                .andExpect(jsonPath("$[0].numberOfQuestions").value(5))
+                .andExpect(jsonPath("$[0].durationMinutes").value(30))
+                .andExpect(jsonPath("$[0].negativeMarking").value(true))
+                .andExpect(jsonPath("$[1].durationMinutes").isEmpty())
+                .andExpect(jsonPath("$[1].negativeMarking").value(false));
+    }
+
+    @Test
+    void createPassesDurationAndNegativeMarking() throws Exception {
+        Quiz quiz = new Quiz("Timed", "java", 3);
+        quiz.setId(9);
+        quiz.setDurationMinutes(1);
+        quiz.setNegativeMarking(true);
+        when(quizService.createQuiz(any(QuizDto.class))).thenReturn(ResponseEntity.status(201).body(quiz));
+
+        mvc.perform(post("/quiz/create")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\":\"Timed\",\"category\":\"java\",\"numQ\":3,"
+                                + "\"durationMinutes\":1,\"negativeMarking\":true}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.durationMinutes").value(1))
+                .andExpect(jsonPath("$.negativeMarking").value(true));
+
+        verify(quizService).createQuiz(argThat(d -> d.getNumQ() == 3
+                && Integer.valueOf(1).equals(d.getDurationMinutes()) && d.isNegativeMarking()));
+    }
+
+    @Test
+    void getQuizReturnsTimingAndMarkingRules() throws Exception {
+        Quiz quiz = new Quiz("Timed", "java", 0);
+        quiz.setId(9);
+        quiz.setDurationMinutes(45);
+        when(quizService.getQuizQuestions(9)).thenReturn(ResponseEntity.ok(new QuizResponse(quiz, List.of())));
+
+        mvc.perform(get("/quiz/get/9"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(9))
+                .andExpect(jsonPath("$.durationMinutes").value(45))
+                .andExpect(jsonPath("$.negativeMarking").value(false));
     }
 
     @Test
     void submitPassesUserIdAndEmailFromGatewayHeaders() throws Exception {
-        SubmitResult result = new SubmitResult(11, 1, 2, List.of(
+        SubmitResult result = new SubmitResult(11, new BigDecimal("0.67"), 3, 1, 1, true, List.of(
                 new ReviewItem(1, "extends", "extends", true, null),
-                new ReviewItem(2, null, "Thread", false, "Think subclassing")));
+                new ReviewItem(2, null, "Thread", false, "Think subclassing"),
+                new ReviewItem(3, "8 bits", "32 bits", false, null)));
         when(quizService.calculateResult(eq(4), anyList(), eq("a@example.com"), eq(42L)))
                 .thenReturn(ResponseEntity.ok(result));
 
@@ -61,7 +107,10 @@ class QuizControllerTest {
                         .content("[{\"id\":1,\"response\":\"extends\"}]"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.attemptId").value(11))
-                .andExpect(jsonPath("$.score").value(1))
+                .andExpect(jsonPath("$.score").value(0.67))
+                .andExpect(jsonPath("$.correct").value(1))
+                .andExpect(jsonPath("$.wrong").value(1))
+                .andExpect(jsonPath("$.negativeMarking").value(true))
                 .andExpect(jsonPath("$.results[1].correct").value(false))
                 .andExpect(jsonPath("$.results[1].hint").value("Think subclassing"));
     }

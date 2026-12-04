@@ -8,10 +8,14 @@ export function scorePractice(quiz: PracticeQuiz, answers: Answers): SubmitResul
     const answer = quiz.key[q.id];
     return { id: q.id, chosen, answer, correct: chosen === answer, hint: null };
   });
+  const correct = results.filter((r) => r.correct).length;
   return {
     attemptId: null,
-    score: results.filter((r) => r.correct).length,
+    score: correct,
     total: results.length,
+    correct,
+    wrong: results.filter((r) => r.chosen !== null && !r.correct).length,
+    negativeMarking: false,
     results,
   };
 }

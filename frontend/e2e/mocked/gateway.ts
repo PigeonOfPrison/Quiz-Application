@@ -10,7 +10,10 @@ function fakeJwt(username: string) {
   return `${b64({ alg: "none" })}.${b64({ sub: username, exp: 4102444800 })}.sig`;
 }
 
-export const QUIZ = { id: 7, title: "Java warm-up", category: "java" };
+export const QUIZ = { id: 7, title: "Java warm-up", category: "java", durationMinutes: null, negativeMarking: false };
+/** Same questions, as a 1-minute exam with negative marking. Listed second, so "first quiz" flows stay untimed. */
+export const TIMED_QUIZ = { id: 8, title: "Java sprint", category: "java", durationMinutes: 1, negativeMarking: true };
+const QUIZZES = [QUIZ, TIMED_QUIZ];
 
 export const QUESTIONS = [
   { id: 1, questionTitle: "Which keyword inherits a class?", option1: "extends", option2: "implements", option3: "inherits", option4: "super", answer: "extends" },
@@ -41,9 +44,11 @@ export async function mockGateway(page: Page): Promise<MockState> {
       const { username } = req.postDataJSON();
       return json(route, { token: fakeJwt(username), username });
     }
-    if (path === "/quiz/all") return json(route, [{ ...QUIZ, numberOfQuestions: QUESTIONS.length }]);
+    if (path === "/quiz/all") return json(route, QUIZZES.map((q) => ({ ...q, numberOfQuestions: QUESTIONS.length })));
     if (path === "/question/categories") return json(route, [{ category: "java", count: QUESTIONS.length }]);
-    if (path === `/quiz/get/${QUIZ.id}`) {
+    const getMatch = path.match(/^\/quiz\/get\/(\d+)$/);
+    const toGet = getMatch && QUIZZES.find((q) => q.id === Number(getMatch[1]));
+    if (toGet) {
       // The real endpoint never sends answers
       const questions = QUESTIONS.map((q) => ({
         id: q.id,
@@ -53,26 +58,44 @@ export async function mockGateway(page: Page): Promise<MockState> {
         option3: q.option3,
         option4: q.option4,
       }));
-      return json(route, { id: QUIZ.id, questions });
+      const { id, title, durationMinutes, negativeMarking } = toGet;
+      return json(route, { id, title, durationMinutes, negativeMarking, questions });
     }
-    if (method === "POST" && path === `/quiz/submit/${QUIZ.id}`) {
+    const submitMatch = path.match(/^\/quiz\/submit\/(\d+)$/);
+    const toSubmit = submitMatch && QUIZZES.find((q) => q.id === Number(submitMatch[1]));
+    if (method === "POST" && toSubmit) {
       const responses: { id: number; response: string }[] = req.postDataJSON();
-      const results = QUESTIONS.map((q) => {
-        const chosen = responses.find((r) => r.id === q.id)?.response ?? null;
-        return { id: q.id, chosen, answer: q.answer, correct: chosen === q.answer, hint: null };
+      // Like the real service: only submitted questions are reviewed; skipped ones cost nothing
+      const results = QUESTIONS.flatMap((q) => {
+        const chosen = responses.find((r) => r.id === q.id)?.response;
+        return chosen === undefined ? [] : [{ id: q.id, chosen, answer: q.answer, correct: chosen === q.answer, hint: null }];
       });
-      const score = results.filter((r) => r.correct).length;
+      const correct = results.filter((r) => r.correct).length;
+      const wrong = results.length - correct;
+      const { negativeMarking } = toSubmit;
+      const score = negativeMarking ? Math.round(((3 * correct - wrong) / 3) * 100) / 100 : correct;
       const attempt = {
         id: state.attempts.length + 1,
-        quizId: QUIZ.id,
-        quizTitle: QUIZ.title,
-        category: QUIZ.category,
+        quizId: toSubmit.id,
+        quizTitle: toSubmit.title,
+        category: toSubmit.category,
         score,
+        correct,
+        wrong,
+        negativeMarking,
         total: QUESTIONS.length,
         submittedAt: new Date().toISOString(),
       };
       state.attempts.unshift(attempt);
-      return json(route, { attemptId: attempt.id, score, total: QUESTIONS.length, results });
+      return json(route, {
+        attemptId: attempt.id,
+        score,
+        total: QUESTIONS.length,
+        correct,
+        wrong,
+        negativeMarking,
+        results,
+      });
     }
     if (path === "/quiz/attempts") return json(route, state.attempts);
     if (method === "PUT" && path === "/user/profile/theme") {

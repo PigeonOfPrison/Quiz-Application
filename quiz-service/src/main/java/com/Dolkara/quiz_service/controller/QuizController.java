@@ -21,7 +21,7 @@ public class QuizController {
 
     @PostMapping("create")
     public ResponseEntity<Quiz> createQuiz(@RequestBody QuizDto qd) {
-        return quizService.createQuiz(qd.getCategory(), qd.getNumQ(), qd.getTitle());
+        return quizService.createQuiz(qd);
     }
 
     @GetMapping("all")

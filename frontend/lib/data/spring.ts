@@ -18,6 +18,9 @@ import type { DataSource, PlayableQuiz, PracticeQuiz } from "./types";
 function toPlayable(raw: z.infer<typeof quizResponseSchema>): PlayableQuiz {
   return {
     id: raw.id,
+    title: raw.title,
+    durationMinutes: raw.durationMinutes,
+    negativeMarking: raw.negativeMarking,
     questions: raw.questions.map((q) => ({
       id: q.id,
       text: q.questionTitle,
@@ -33,7 +36,8 @@ function toPractice(raw: z.infer<typeof triviaQuestionSchema>[]): PracticeQuiz {
     text: q.questionTitle,
     options: [q.option1, q.option2, q.option3, q.option4],
   }));
-  return { id: 0, questions, key: Object.fromEntries(raw.map((q, i) => [i + 1, q.answer])) };
+  // Practice rounds are untimed and never negatively marked
+  return { id: 0, title: null, durationMinutes: null, negativeMarking: false, questions, key: Object.fromEntries(raw.map((q, i) => [i + 1, q.answer])) };
 }
 
 const json = (body: unknown) => JSON.stringify(body);

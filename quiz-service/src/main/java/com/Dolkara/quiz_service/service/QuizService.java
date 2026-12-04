@@ -14,6 +14,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,6 +23,9 @@ import java.util.Optional;
 public class QuizService {
 
     private static final Logger log = LoggerFactory.getLogger(QuizService.class);
+
+    /** Longest time limit a quiz may have, in minutes. */
+    public static final int MAX_DURATION_MINUTES = 600;
 
     private final QuizDao quizDao;
     private final QuizAttemptDao attemptDao;
@@ -36,18 +41,25 @@ public class QuizService {
         this.qinterface = qinterface;
         this.kafkaTemplate = kafkaTemplate;
         SUBJECT = "Quiz Service Score";
-        BODY = "Greetings %s ! You have scored %d out of %d in the quiz %s. Hope you continue using our service!";
+        BODY = "Greetings %s ! You have scored %s out of %d in the quiz %s. Hope you continue using our service!";
     }
 
-    public ResponseEntity<Quiz> createQuiz(String category, int numQ, String title) {
-        List<Integer> questions = qinterface.getQuestionsForQuiz(category, numQ).getBody();
+    public ResponseEntity<Quiz> createQuiz(QuizDto dto) {
+        Integer duration = dto.getDurationMinutes();
+        if (duration != null && (duration < 1 || duration > MAX_DURATION_MINUTES)) {
+            return new ResponseEntity<>(null, HttpStatus.BAD_REQUEST);
+        }
+
+        List<Integer> questions = qinterface.getQuestionsForQuiz(dto.getCategory(), dto.getNumQ()).getBody();
         if (questions == null || questions.isEmpty()) {
             return new ResponseEntity<>(null, HttpStatus.UNPROCESSABLE_ENTITY);
         }
 
         // numberOfQuestions reflects what was actually found, which can be fewer than asked for
-        Quiz quiz = new Quiz(title, category, questions.size());
+        Quiz quiz = new Quiz(dto.getTitle(), dto.getCategory(), questions.size());
         quiz.setQuestionIds(questions);
+        quiz.setDurationMinutes(duration);
+        quiz.setNegativeMarking(dto.isNegativeMarking());
         quizDao.save(quiz);
 
         return new ResponseEntity<>(quiz, HttpStatus.CREATED);
@@ -67,7 +79,7 @@ public class QuizService {
         if(quiz.isPresent()) {
             List<Integer> questionIds = quiz.get().getQuestionIds();
             List<QuestionWrapper> questionWrappers = qinterface.getQuestionsFromId(questionIds).getBody();
-            return new ResponseEntity<>(new QuizResponse(id, questionWrappers), HttpStatus.OK);
+            return new ResponseEntity<>(new QuizResponse(quiz.get(), questionWrappers), HttpStatus.OK);
         }
         else return new ResponseEntity<>(null, HttpStatus.NOT_FOUND);
     }
@@ -80,23 +92,35 @@ public class QuizService {
         List<ReviewItem> review = responses.isEmpty() ? List.of() : qinterface.review(responses).getBody();
         if (review == null) review = List.of();
 
-        int score = (int) review.stream().filter(ReviewItem::correct).count();
+        int correct = (int) review.stream().filter(ReviewItem::correct).count();
+        // Skipped questions (no choice) cost nothing, even under negative marking
+        int wrong = (int) review.stream()
+                .filter(r -> !r.correct() && r.chosen() != null && !r.chosen().isBlank())
+                .count();
+        BigDecimal score = marks(correct, wrong, quiz.isNegativeMarking());
         int total = quiz.getQuestionIds() == null ? responses.size() : quiz.getQuestionIds().size();
 
-        QuizAttempt attempt = attemptDao.save(new QuizAttempt(quiz, userId, score, total));
+        QuizAttempt attempt = attemptDao.save(new QuizAttempt(quiz, userId, score, correct, wrong, total));
 
         // The score email is best-effort: a Kafka problem must not fail a submit
         // whose attempt is already saved.
         if (email != null && !email.isBlank()) {
             try {
-                String body = BODY.formatted(email, score, total, quiz.getTitle());
+                String body = BODY.formatted(email, score.stripTrailingZeros().toPlainString(), total, quiz.getTitle());
                 kafkaTemplate.send("mail", new Mail(email, SUBJECT, body));
             } catch (Exception e) {
                 log.warn("Could not queue score email for attempt {}: {}", attempt.getId(), e.getMessage());
             }
         }
 
-        return new ResponseEntity<>(new SubmitResult(attempt.getId(), score, total, review), HttpStatus.OK);
+        return new ResponseEntity<>(new SubmitResult(attempt.getId(), score, total, correct, wrong,
+                quiz.isNegativeMarking(), review), HttpStatus.OK);
+    }
+
+    /** Marks to 2 decimals: +1 per correct answer, and -1/3 per wrong one under negative marking. */
+    static BigDecimal marks(int correct, int wrong, boolean negativeMarking) {
+        if (!negativeMarking) return BigDecimal.valueOf(correct).setScale(2, RoundingMode.UNNECESSARY);
+        return BigDecimal.valueOf(3L * correct - wrong).divide(BigDecimal.valueOf(3), 2, RoundingMode.HALF_UP);
     }
 
     public ResponseEntity<List<QuizAttempt>> getAttempts(Long userId) {

@@ -7,6 +7,7 @@ import { RequireAuth } from "@/components/RequireAuth";
 import { ButtonLink, ErrorNote, PageTitle, Skeleton } from "@/components/ui";
 import { bestByQuiz } from "@/features/dashboard/stats";
 import { data } from "@/lib/data";
+import { formatScore } from "@/lib/format";
 
 function QuizCatalogue() {
   const quizzes = useQuery({ queryKey: ["quizzes"], queryFn: data.listQuizzes });
@@ -86,10 +87,14 @@ function QuizCatalogue() {
                 </div>
                 <h2 className="mt-3 font-serif text-xl leading-snug font-semibold group-hover:underline">{q.title}</h2>
                 <div className="mt-auto flex items-center justify-between pt-6 text-sm">
-                  <span className="text-ink-muted">{q.numberOfQuestions} questions</span>
+                  <span className="text-ink-muted">
+                    {q.numberOfQuestions} questions
+                    {q.durationMinutes !== null && ` · ${q.durationMinutes} min`}
+                    {q.negativeMarking && " · −⅓ marking"}
+                  </span>
                   {b ? (
                     <span className="font-mono text-correct">
-                      Best {b.score}/{b.total}
+                      Best {formatScore(b.score)}/{b.total}
                     </span>
                   ) : (
                     <span className="text-accent">Start →</span>

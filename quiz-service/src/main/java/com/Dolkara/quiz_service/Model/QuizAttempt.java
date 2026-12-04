@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 
 /**
@@ -33,8 +34,18 @@ public class QuizAttempt {
     @Column(name = "category")
     private String category;
 
-    @Column(name = "score", nullable = false)
-    private int score;
+    /** Marks: correct answers, minus 1/3 per wrong one under negative marking. */
+    @Column(name = "score", nullable = false, precision = 7, scale = 2)
+    private BigDecimal score;
+
+    @Column(name = "correct", nullable = false)
+    private int correct;
+
+    @Column(name = "wrong", nullable = false)
+    private int wrong;
+
+    @Column(name = "negative_marking", nullable = false)
+    private boolean negativeMarking;
 
     @Column(name = "total", nullable = false)
     private int total;
@@ -42,12 +53,15 @@ public class QuizAttempt {
     @Column(name = "submitted_at", nullable = false)
     private Instant submittedAt;
 
-    public QuizAttempt(Quiz quiz, Long userId, int score, int total) {
+    public QuizAttempt(Quiz quiz, Long userId, BigDecimal score, int correct, int wrong, int total) {
         this.quizId = quiz.getId();
         this.quizTitle = quiz.getTitle();
         this.category = quiz.getCategory();
+        this.negativeMarking = quiz.isNegativeMarking();
         this.userId = userId;
         this.score = score;
+        this.correct = correct;
+        this.wrong = wrong;
         this.total = total;
         this.submittedAt = Instant.now();
     }

@@ -12,8 +12,16 @@ export const questionWrapperSchema = z.object({
   option4: z.string(),
 });
 
+/** Time limit in minutes (null = untimed) and whether a wrong answer costs 1/3 mark. */
+const quizRules = {
+  durationMinutes: z.number().int().positive().nullable(),
+  negativeMarking: z.boolean(),
+};
+
 export const quizResponseSchema = z.object({
   id: z.number(),
+  title: z.string().nullable(),
+  ...quizRules,
   questions: z.array(questionWrapperSchema).nullable().transform((q) => q ?? []),
 });
 
@@ -22,6 +30,7 @@ export const quizSummarySchema = z.object({
   title: z.string(),
   category: z.string().nullable(),
   numberOfQuestions: z.number(),
+  ...quizRules,
 });
 
 export const categoryCountSchema = z.object({
@@ -39,8 +48,13 @@ export const reviewItemSchema = z.object({
 
 export const submitResultSchema = z.object({
   attemptId: z.number().nullable(),
+  /** Marks, 2 decimals: correct answers, minus 1/3 per wrong one under negative marking. Can be < 0. */
   score: z.number(),
   total: z.number(),
+  correct: z.number(),
+  /** Wrong answers; skipped questions count in neither correct nor wrong. */
+  wrong: z.number(),
+  negativeMarking: z.boolean(),
   results: z.array(reviewItemSchema),
 });
 
@@ -49,7 +63,11 @@ export const attemptSchema = z.object({
   quizId: z.number(),
   quizTitle: z.string().nullable(),
   category: z.string().nullable(),
+  /** Marks, as in the submit result. */
   score: z.number(),
+  correct: z.number(),
+  wrong: z.number(),
+  negativeMarking: z.boolean(),
   total: z.number(),
   submittedAt: z.string(),
 });

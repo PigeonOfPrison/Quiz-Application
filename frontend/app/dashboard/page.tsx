@@ -7,6 +7,7 @@ import { ButtonLink, ErrorNote, PageTitle, Panel, Skeleton } from "@/components/
 import { ActivityGrid } from "@/features/dashboard/ActivityGrid";
 import { byCategory, summarize } from "@/features/dashboard/stats";
 import { data } from "@/lib/data";
+import { formatScore } from "@/lib/format";
 
 function Dashboard() {
   const attempts = useQuery({ queryKey: ["attempts"], queryFn: data.listAttempts });
@@ -87,8 +88,15 @@ function Dashboard() {
                     {a.quizTitle ?? `Quiz #${a.quizId}`}
                   </Link>
                   {a.category && <span className="hidden text-ink-muted sm:inline">{a.category}</span>}
-                  <span className={`w-14 text-right font-mono ${pct < 50 ? "text-wrong" : "text-correct"}`}>
-                    {a.score}/{a.total}
+                  <span
+                    className={`w-20 text-right font-mono ${pct < 50 ? "text-wrong" : "text-correct"}`}
+                    title={a.negativeMarking ? `${a.correct} correct, ${a.wrong} wrong (−1/3 each)` : undefined}
+                  >
+                    {formatScore(a.score)}/{a.total}
+                    {a.negativeMarking && <span className="sr-only"> with negative marking</span>}
+                  </span>
+                  <span className="w-6 font-mono text-xs text-ink-muted" aria-hidden="true">
+                    {a.negativeMarking ? "−⅓" : ""}
                   </span>
                   <span className="w-24 text-right font-mono text-xs text-ink-muted">
                     {new Date(a.submittedAt).toLocaleDateString()}

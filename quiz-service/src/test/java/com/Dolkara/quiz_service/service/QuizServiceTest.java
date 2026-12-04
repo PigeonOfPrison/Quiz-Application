@@ -27,7 +27,7 @@ public class QuizServiceTest {
     public void testQuizService() {
         SubmitResult result = quizService.calculateResult(6, new ArrayList<>(), "e2e_test@example.com", null).getBody();
         assertNotNull(result);
-        assertEquals(0, result.score());
+        assertEquals(0, result.score().signum());
     }
 
 }
