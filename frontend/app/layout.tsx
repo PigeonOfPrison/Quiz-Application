@@ -14,7 +14,7 @@ const plexMono = IBM_Plex_Mono({ variable: "--font-plex-mono", subsets: ["latin"
 const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Quiz",
+  title: "DotAim",
   description: "Practice quizzes with instant review and progress tracking.",
 };
 

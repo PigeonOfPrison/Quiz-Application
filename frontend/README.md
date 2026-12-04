@@ -1,4 +1,4 @@
-# Quiz frontend
+# DotAim frontend
 
 Next.js (App Router) + TypeScript, built as a **static export** (`output: "export"`) so it can be served by Cloudflare Pages without any Worker.
 

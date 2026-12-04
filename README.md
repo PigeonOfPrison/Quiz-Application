@@ -1,4 +1,4 @@
-# Quiz Application - Microservices Architecture
+# DotAim: quiz platform on Spring Boot microservices
 
 A comprehensive quiz platform built using Spring Boot microservices architecture with service discovery, API gateway, and distributed system patterns.
 

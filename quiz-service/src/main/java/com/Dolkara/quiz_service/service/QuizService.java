@@ -53,7 +53,7 @@ public class QuizService {
         this.itemDao = itemDao;
         this.qinterface = qinterface;
         this.kafkaTemplate = kafkaTemplate;
-        SUBJECT = "Quiz Service Score";
+        SUBJECT = "Your DotAim quiz score";
         BODY = "Greetings %s ! You have scored %s out of %d in the quiz %s. Hope you continue using our service!";
     }
 

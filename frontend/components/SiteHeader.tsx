@@ -35,7 +35,7 @@ export function SiteHeader() {
       <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 sm:px-6 lg:px-8">
         <div className="flex items-center gap-2">
           <Link href="/" className="font-serif text-xl font-semibold">
-            Quiz<span className="text-mark">.</span>
+            DotAim<span className="text-mark">.</span>
           </Link>
           {mode === "demo" && (
             <Link
