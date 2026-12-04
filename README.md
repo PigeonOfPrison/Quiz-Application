@@ -193,6 +193,13 @@ a time limit and negative marking), with an admin account:
 
 It is safe to run again. `question-service/demo/sample.csv` is a three-row example of the CSV import format.
 
+### Revision
+The Revise page (`/revise`) lists the questions a user last answered wrong (`GET /quiz/mistakes`)
+and the ones they bookmarked (`/user/bookmarks`), and turns either list into a personal, untimed
+practice quiz (`POST /quiz/practice`, hidden from the quiz catalogue). An existing database needs
+the migrations at the end of `quiz-service/schema.sql` (`quiz_attempt_item`, `quiz.owner_id`) and
+`user-data/schema.sql` (`bookmark`); both are safe to re-run.
+
 ## 🛡️ Resilience Patterns
 
 The API Gateway implements the following resilience patterns using Resilience4j:
