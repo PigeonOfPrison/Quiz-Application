@@ -23,8 +23,9 @@ function toPlayable(raw: z.infer<typeof quizResponseSchema>): PlayableQuiz {
     negativeMarking: raw.negativeMarking,
     questions: raw.questions.map((q) => ({
       id: q.id,
+      type: q.type,
       text: q.questionTitle,
-      options: [q.option1, q.option2, q.option3, q.option4],
+      options: q.type === "NAT" ? [] : [q.option1, q.option2, q.option3, q.option4].map((o) => o ?? ""),
     })),
   };
 }
@@ -33,11 +34,16 @@ function toPractice(raw: z.infer<typeof triviaQuestionSchema>[]): PracticeQuiz {
   // Trivia questions have no ids; number them for this round only.
   const questions = raw.map((q, i) => ({
     id: i + 1,
+    type: "MCQ" as const,
     text: q.questionTitle,
     options: [q.option1, q.option2, q.option3, q.option4],
   }));
+  // The answer comes as text; the player works in option numbers
+  const key = Object.fromEntries(
+    raw.map((q, i) => [i + 1, questions[i].options.findIndex((o) => o.trim() === q.answer.trim()) + 1]),
+  );
   // Practice rounds are untimed and never negatively marked
-  return { id: 0, title: null, durationMinutes: null, negativeMarking: false, questions, key: Object.fromEntries(raw.map((q, i) => [i + 1, q.answer])) };
+  return { id: 0, title: null, durationMinutes: null, negativeMarking: false, questions, key };
 }
 
 const json = (body: unknown) => JSON.stringify(body);

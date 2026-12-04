@@ -2,6 +2,7 @@ package com.Dolkara.question_service.controller;
 
 import com.Dolkara.question_service.Model.CategoryCount;
 import com.Dolkara.question_service.Model.ReviewItem;
+import com.Dolkara.question_service.Model.enums.QuestionType;
 import com.Dolkara.question_service.service.QuestionService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -78,14 +79,18 @@ class QuestionControllerTest {
     @Test
     void reviewReturnsOneItemPerResponse() throws Exception {
         when(questionService.reviewResponses(anyList())).thenReturn(ResponseEntity.ok(List.of(
-                new ReviewItem(7, "b", "a", false, "First letter"))));
+                new ReviewItem(7, QuestionType.MCQ, "2", List.of(1), null, null, "a", false,
+                        "First letter", "**a** comes first."))));
 
         mvc.perform(post("/question/review")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("[{\"id\":7,\"response\":\"b\"}]"))
+                        .content("[{\"id\":7,\"response\":\"2\"}]"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(7))
                 .andExpect(jsonPath("$[0].correct").value(false))
-                .andExpect(jsonPath("$[0].answer").value("a"));
+                .andExpect(jsonPath("$[0].answer").value("a"))
+                .andExpect(jsonPath("$[0].type").value("MCQ"))
+                .andExpect(jsonPath("$[0].correctOptions[0]").value(1))
+                .andExpect(jsonPath("$[0].explanation").value("**a** comes first."));
     }
 }

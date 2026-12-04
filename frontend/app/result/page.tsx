@@ -3,8 +3,17 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { ButtonLink, PageTitle, Panel, Skeleton } from "@/components/ui";
+import { RichText } from "@/features/content/RichText";
 import { loadResult, type StoredResult } from "@/features/player/resultStore";
 import { formatScore } from "@/lib/format";
+import type { ReviewItem } from "@/lib/schemas";
+
+const LETTERS = ["A", "B", "C", "D"];
+
+/** "1,3" -> {1, 3}. Results stored before B3 hold option text, which matches no number. */
+function chosenOptions(r: ReviewItem | undefined) {
+  return new Set((r?.chosen ?? "").split(",").map(Number).filter((n) => n >= 1 && n <= 4));
+}
 
 function ResultView() {
   const key = useSearchParams().get("attempt") ?? "";
@@ -30,7 +39,9 @@ function ResultView() {
   const correct = result.correct ?? result.results.filter((r) => r.correct).length;
   const wrong = result.wrong ?? result.results.filter((r) => r.chosen && !r.correct).length;
   const skipped = result.total - correct - wrong;
-  const penalty = result.negativeMarking ? wrong / 3 : 0;
+  // Only wrong MCQ answers are negatively marked (GATE rules); results before B3 have no type
+  const penalised = result.results.filter((r) => r.chosen && !r.correct && (r.type ?? "MCQ") === "MCQ").length;
+  const penalty = result.negativeMarking ? penalised / 3 : 0;
 
   return (
     <div className="space-y-8">
@@ -53,7 +64,8 @@ function ResultView() {
           </p>
           {result.negativeMarking && (
             <p>
-              Negative marking: {correct} − {wrong}/3 = {formatScore(result.score)} (−{formatScore(penalty)})
+              Negative marking: {correct} − {penalised}/3 = {formatScore(result.score)} (−{formatScore(penalty)})
+              {penalised < wrong && " · wrong MSQ and NAT answers cost nothing"}
             </p>
           )}
         </div>
@@ -70,30 +82,52 @@ function ResultView() {
         <ol className="space-y-4">
           {questions.map((q, i) => {
             const r = byId.get(q.id);
+            const type = q.type ?? "MCQ";
             const verdict = !r?.chosen ? "Skipped" : r.correct ? "Correct" : "Wrong";
             const tone = !r?.chosen ? "text-ink-muted" : r.correct ? "text-correct" : "text-wrong";
+            const right = new Set(r?.correctOptions ?? []);
+            const chosen = chosenOptions(r);
             return (
               <li key={q.id} className="border-l-2 border-rule pl-4">
                 <p className="font-mono text-xs text-ink-muted">
-                  Q{i + 1} · <span className={tone}>{verdict}</span>
+                  Q{i + 1} · {type} · <span className={tone}>{verdict}</span>
                 </p>
-                <p className="mt-1 font-serif text-lg">{q.text}</p>
-                <ul className="mt-2 space-y-1 text-sm">
-                  {q.options.map((opt) => {
-                    const isAnswer = opt === r?.answer;
-                    const isChosen = opt === r?.chosen;
-                    return (
-                      <li
-                        key={opt}
-                        className={isAnswer ? "text-correct" : isChosen ? "text-wrong line-through" : "text-ink-muted"}
-                      >
-                        {isAnswer ? "✓ " : isChosen ? "✗ " : "· "}
-                        {opt}
-                      </li>
-                    );
-                  })}
-                </ul>
+                <RichText text={q.text} plain={practice} className="mt-1 font-serif text-lg" />
+                {type === "NAT" ? (
+                  <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-mono text-sm">
+                    <dt className="text-ink-muted">Your answer</dt>
+                    <dd className={r?.chosen ? (r.correct ? "text-correct" : "text-wrong") : "text-ink-muted"}>
+                      {r?.chosen ?? "skipped"}
+                    </dd>
+                    <dt className="text-ink-muted">Accepted</dt>
+                    <dd className="text-correct">{r?.answer ?? "?"}</dd>
+                  </dl>
+                ) : (
+                  <ul className="mt-2 space-y-1 text-sm">
+                    {q.options.map((opt, oi) => {
+                      const isAnswer = right.has(oi + 1);
+                      const isChosen = chosen.has(oi + 1);
+                      // A right option you missed in an MSQ is still marked right, without "your pick"
+                      const optionTone = isAnswer ? "text-correct" : isChosen ? "text-wrong line-through" : "text-ink-muted";
+                      return (
+                        <li key={oi} className={`flex gap-2 ${optionTone}`}>
+                          <span className="shrink-0 font-mono">
+                            {isAnswer ? "✓" : isChosen ? "✗" : "·"} {LETTERS[oi]}
+                          </span>
+                          <RichText text={opt} inline plain={practice} className="min-w-0" />
+                          {isChosen && <span className="shrink-0 font-mono text-xs text-ink-muted">your pick</span>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
                 {r?.hint && <p className="mt-2 text-sm italic text-ink-muted">Hint: {r.hint}</p>}
+                {r?.explanation && (
+                  <div className="mt-3 rounded-token border border-rule bg-surface px-4 py-3 text-sm">
+                    <p className="mb-1 font-mono text-xs uppercase tracking-widest text-ink-muted">Explanation</p>
+                    <RichText text={r.explanation} />
+                  </div>
+                )}
               </li>
             );
           })}

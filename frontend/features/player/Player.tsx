@@ -4,7 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, ErrorNote } from "@/components/ui";
-import { data, type Answers, type PlayableQuiz, type PracticeQuiz } from "@/lib/data";
+import { RichText } from "@/features/content/RichText";
+import { data, type Answers, type PlayableQuiz, type PracticeQuiz, type QuestionType } from "@/lib/data";
 import { formatClock } from "@/lib/format";
 import { scorePractice } from "./practice";
 import { saveResult } from "./resultStore";
@@ -19,6 +20,29 @@ const statusStyle: Record<Status, string> = {
 };
 
 const LETTERS = ["A", "B", "C", "D"];
+
+const TYPE_LABEL: Record<QuestionType, string> = {
+  MCQ: "MCQ · one answer",
+  MSQ: "MSQ · one or more answers",
+  NAT: "NAT · type a number",
+};
+
+/** What a NAT box accepts while typing: an optional minus, digits, one decimal point. */
+const NUMBER_SO_FAR = /^-?\d*\.?\d*$/;
+/** A NAT response that counts (and is sent): "-", "." and "" don't. */
+const COMPLETE_NUMBER = /^-?(\d+\.?\d*|\.\d+)$/;
+
+type Question = PlayableQuiz["questions"][number];
+
+function isAnswered(question: Question, response: string | undefined) {
+  if (!response) return false;
+  return question.type !== "NAT" || COMPLETE_NUMBER.test(response);
+}
+
+/** "1,3" -> {1, 3} */
+function optionSet(response: string | undefined) {
+  return new Set((response ?? "").split(",").filter(Boolean).map(Number));
+}
 
 /** Countdown colour: calm, then the review colour at 10 min left, then the wrong colour at 2 min. */
 function clockTone(remaining: number | null) {
@@ -52,7 +76,7 @@ export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; 
 
   const total = quiz.questions.length;
   const q = quiz.questions[index];
-  const answeredCount = Object.keys(answers).length;
+  const answeredCount = quiz.questions.filter((qq) => isAnswered(qq, answers[qq.id])).length;
 
   const limit = !practice && quiz.durationMinutes ? quiz.durationMinutes * 60 : null;
   const elapsed = Math.floor((now - startedAt) / 1000);
@@ -73,11 +97,30 @@ export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; 
     [total, quiz.questions],
   );
 
-  const choose = useCallback(
-    (option: string) => {
-      if (!timeUp) setAnswers((a) => ({ ...a, [q.id]: option }));
+  /** Sets (or, with "", clears) the response to the current question. */
+  const respond = useCallback(
+    (response: string) => {
+      if (timeUp) return;
+      setAnswers((a) => {
+        const next = { ...a };
+        if (response === "") delete next[q.id];
+        else next[q.id] = response;
+        return next;
+      });
     },
     [q, timeUp],
+  );
+
+  /** Option n (1-4): picks it for MCQ, toggles it for MSQ. */
+  const pickOption = useCallback(
+    (n: number) => {
+      if (q.type !== "MSQ") return respond(String(n));
+      const chosen = optionSet(answers[q.id]);
+      if (chosen.has(n)) chosen.delete(n);
+      else chosen.add(n);
+      respond([...chosen].sort((x, y) => x - y).join(","));
+    },
+    [q, answers, respond],
   );
 
   const toggleMark = useCallback(
@@ -103,12 +146,16 @@ export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; 
       setError(null);
       const spent = Math.floor((Date.now() - startedAt) / 1000);
       const seconds = limit === null ? spent : Math.min(spent, limit);
+      // Half-typed NAT numbers ("-", "3.") count as skipped: send only real responses
+      const responses: Answers = Object.fromEntries(
+        quiz.questions.filter((qq) => isAnswered(qq, answers[qq.id])).map((qq) => [qq.id, answers[qq.id]]),
+      );
       try {
         let result;
         if (practice && "key" in quiz) {
-          result = scorePractice(quiz, answers);
+          result = scorePractice(quiz, responses);
         } else {
-          result = await data.submit(quiz.id, answers);
+          result = await data.submit(quiz.id, responses);
           // A new attempt exists now: drop cached attempt lists so dashboard/catalogue/profile refetch
           await queryClient.invalidateQueries({ queryKey: ["attempts"] });
         }
@@ -132,24 +179,24 @@ export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; 
     }
   }, [timeUp, submit]);
 
-  // Keyboard: 1-4 answer, ←/→ move, M marks for review
+  // Keyboard: 1-4 answer (toggle for MSQ; NAT has its own box), ←/→ move, M marks for review
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey || timeUp) return;
       const n = Number(e.key);
-      if (n >= 1 && n <= q.options.length) choose(q.options[n - 1]);
+      if (n >= 1 && n <= q.options.length) pickOption(n);
       else if (e.key === "ArrowRight") go(index + 1);
       else if (e.key === "ArrowLeft") go(index - 1);
       else if (e.key.toLowerCase() === "m") toggleMark();
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [q, index, choose, go, toggleMark, timeUp]);
+  }, [q, index, pickOption, go, toggleMark, timeUp]);
 
-  function statusOf(id: number): Status {
-    if (marked.has(id)) return "review";
-    if (answers[id] !== undefined) return "answered";
-    if (visited.has(id)) return "visited";
+  function statusOf(question: Question): Status {
+    if (marked.has(question.id)) return "review";
+    if (isAnswered(question, answers[question.id])) return "answered";
+    if (visited.has(question.id)) return "visited";
     return "fresh";
   }
 
@@ -178,36 +225,67 @@ export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; 
           </p>
         )}
 
-        <h2 className="font-serif text-2xl leading-snug">{q.text}</h2>
+        <p className="mb-2 font-mono text-xs uppercase tracking-widest text-ink-muted">{TYPE_LABEL[q.type]}</p>
+        {/* A div, not an h2: Markdown can put paragraphs and code blocks in the question */}
+        <div role="heading" aria-level={2} className="font-serif text-2xl leading-snug">
+          <RichText key={q.id} text={q.text} plain={practice} />
+        </div>
 
-        <ol className="mt-6 space-y-3">
-          {q.options.map((opt, i) => {
-            const selected = answers[q.id] === opt;
-            return (
-              <li key={i}>
-                <button
-                  onClick={() => choose(opt)}
-                  disabled={timeUp}
-                  aria-pressed={selected}
-                  className={`interactive flex w-full items-center gap-4 rounded-token border px-4 py-3 text-left ${
-                    selected ? "border-accent bg-surface" : "border-rule hover:border-ink-muted hover:bg-ink/5"
-                  }`}
-                >
-                  {/* OMR bubble: fills in when chosen */}
-                  <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 font-mono text-xs ${
-                      selected ? "border-accent bg-accent text-accent-ink" : "border-ink-muted text-ink-muted"
+        {q.type === "NAT" ? (
+          <div className="mt-6 max-w-xs">
+            <label htmlFor={`nat-${q.id}`} className="mb-2 block text-sm text-ink-muted">
+              Your answer
+            </label>
+            <input
+              key={q.id}
+              id={`nat-${q.id}`}
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder="e.g. 2.5"
+              value={answers[q.id] ?? ""}
+              disabled={timeUp}
+              onChange={(e) => {
+                const v = e.target.value.trim();
+                if (NUMBER_SO_FAR.test(v)) respond(v);
+              }}
+              className="interactive w-full rounded-token border border-rule bg-surface px-4 py-3 font-mono text-lg text-ink hover:border-ink-muted focus:border-accent disabled:opacity-50"
+            />
+            <p className="mt-2 text-xs text-ink-muted">Numbers only; use a point for decimals. Leave empty to skip.</p>
+          </div>
+        ) : (
+          <ol className="mt-6 space-y-3">
+            {q.options.map((opt, i) => {
+              const multi = q.type === "MSQ";
+              const selected = multi ? optionSet(answers[q.id]).has(i + 1) : answers[q.id] === String(i + 1);
+              return (
+                <li key={i}>
+                  <button
+                    onClick={() => pickOption(i + 1)}
+                    disabled={timeUp}
+                    role={multi ? "checkbox" : undefined}
+                    aria-checked={multi ? selected : undefined}
+                    aria-pressed={multi ? undefined : selected}
+                    className={`interactive flex w-full items-center gap-4 rounded-token border px-4 py-3 text-left ${
+                      selected ? "border-accent bg-surface" : "border-rule hover:border-ink-muted hover:bg-ink/5"
                     }`}
                   >
-                    {LETTERS[i]}
-                  </span>
-                  <span>{opt}</span>
-                  <kbd className="ml-auto hidden font-mono text-xs text-ink-muted sm:inline">{i + 1}</kbd>
-                </button>
-              </li>
-            );
-          })}
-        </ol>
+                    {/* OMR bubble (MCQ) or box (MSQ): fills in when chosen */}
+                    <span
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center border-2 font-mono text-xs ${
+                        multi ? "rounded-token" : "rounded-full"
+                      } ${selected ? "border-accent bg-accent text-accent-ink" : "border-ink-muted text-ink-muted"}`}
+                    >
+                      {multi && selected ? "✓" : LETTERS[i]}
+                    </span>
+                    <RichText key={`${q.id}-${i}`} text={opt} inline plain={practice} className="min-w-0" />
+                    <kbd className="ml-auto hidden font-mono text-xs text-ink-muted sm:inline">{i + 1}</kbd>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        )}
 
         <div className="mt-8 flex flex-wrap items-center gap-3">
           <Button variant="ghost" onClick={() => go(index - 1)} disabled={index === 0}>
@@ -236,7 +314,9 @@ export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; 
         {(limit !== null || (!practice && quiz.negativeMarking)) && (
           <p className="mb-3 text-xs text-ink-muted">
             {limit !== null && `${quiz.durationMinutes} min; submits itself when the clock reaches 00:00. `}
-            {!practice && quiz.negativeMarking && "Negative marking: a wrong answer costs ⅓ mark, a skipped one costs nothing."}
+            {!practice &&
+              quiz.negativeMarking &&
+              "Negative marking: a wrong MCQ answer costs ⅓ mark; MSQ, NAT and skipped questions cost nothing."}
           </p>
         )}
         <div className="grid grid-cols-8 gap-2 sm:grid-cols-10 lg:grid-cols-6">
@@ -244,9 +324,9 @@ export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; 
             <button
               key={qq.id}
               onClick={() => go(i)}
-              aria-label={`Question ${i + 1}, ${statusOf(qq.id)}`}
+              aria-label={`Question ${i + 1}, ${statusOf(qq)}`}
               aria-current={i === index}
-              className={`interactive h-9 rounded-token border font-mono text-sm hover:brightness-110 hover:ring-1 hover:ring-ink-muted ${statusStyle[statusOf(qq.id)]} ${
+              className={`interactive h-9 rounded-token border font-mono text-sm hover:brightness-110 hover:ring-1 hover:ring-ink-muted ${statusStyle[statusOf(qq)]} ${
                 i === index ? "ring-2 ring-ink ring-offset-2 ring-offset-paper" : ""
               }`}
             >
@@ -264,7 +344,7 @@ export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; 
           <li className="flex items-center gap-2">
             <span className="h-3 w-3 rounded-sm border-2 border-review" /> Marked for review
           </li>
-          <li className="pt-1 font-mono">1–4 answer · ←/→ move · M mark</li>
+          <li className="pt-1 font-mono">1–4 answer (toggle in MSQ) · ←/→ move · M mark</li>
         </ul>
         <Button onClick={() => submit()} disabled={submitting} className="mt-6 w-full">
           Submit test

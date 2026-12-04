@@ -1,9 +1,14 @@
-import type { Attempt, CategoryCount, Profile, ProfileInput, QuizSummary, SubmitResult } from "@/lib/schemas";
+import type { Attempt, CategoryCount, Profile, ProfileInput, QuestionType, QuizSummary, SubmitResult } from "@/lib/schemas";
+
+export type { QuestionType };
 
 /** A question as the player sees it, whatever backend it came from. */
 export type PlayQuestion = {
   id: number;
+  type: QuestionType;
+  /** Markdown with $maths$ and fenced code (plain text in practice rounds). */
   text: string;
+  /** Four options for MCQ/MSQ, none for NAT. */
   options: string[];
 };
 
@@ -12,7 +17,7 @@ export type PlayableQuiz = {
   title: string | null;
   /** Time limit in minutes; null = untimed (the player counts up instead). */
   durationMinutes: number | null;
-  /** A wrong answer costs 1/3 of a mark; a skipped one costs nothing. */
+  /** A wrong MCQ answer costs 1/3 of a mark; MSQ, NAT and skipped ones cost nothing. */
   negativeMarking: boolean;
   questions: PlayQuestion[];
 };
@@ -25,17 +30,20 @@ export type CreateQuizInput = {
   negativeMarking: boolean;
 };
 
-/** A practice round scored in the browser: nothing is saved as an attempt. */
+/** A practice round scored in the browser: nothing is saved as an attempt. All MCQ. */
 export type PracticeQuiz = PlayableQuiz & {
-  /** questionId -> correct option text */
-  key: Record<number, string>;
+  /** questionId -> right option number (1-4) */
+  key: Record<number, number>;
 };
 
 export type Session = { token: string; username: string };
 
 export type OAuthProvider = "google" | "github";
 
-/** questionId -> chosen option text */
+/**
+ * questionId -> response: the option number ("2") for MCQ, sorted option numbers
+ * ("1,3") for MSQ, the number typed for NAT. Unanswered questions have no entry.
+ */
 export type Answers = Record<number, string>;
 
 /**

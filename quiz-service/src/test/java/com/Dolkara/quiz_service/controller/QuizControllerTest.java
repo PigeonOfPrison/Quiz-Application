@@ -94,9 +94,11 @@ class QuizControllerTest {
     @Test
     void submitPassesUserIdAndEmailFromGatewayHeaders() throws Exception {
         SubmitResult result = new SubmitResult(11, new BigDecimal("0.67"), 3, 1, 1, true, List.of(
-                new ReviewItem(1, "extends", "extends", true, null),
-                new ReviewItem(2, null, "Thread", false, "Think subclassing"),
-                new ReviewItem(3, "8 bits", "32 bits", false, null)));
+                new ReviewItem(1, "MCQ", "1", List.of(1), null, null, "extends", true, null, null),
+                new ReviewItem(2, "MSQ", null, List.of(1, 3), null, null, "Thread; Runnable", false,
+                        "Think subclassing", "Both ways create a thread."),
+                new ReviewItem(3, "NAT", "8", List.of(), new BigDecimal("32"), new BigDecimal("32"), "32", false,
+                        null, null)));
         when(quizService.calculateResult(eq(4), anyList(), eq("a@example.com"), eq(42L)))
                 .thenReturn(ResponseEntity.ok(result));
 
@@ -112,7 +114,13 @@ class QuizControllerTest {
                 .andExpect(jsonPath("$.wrong").value(1))
                 .andExpect(jsonPath("$.negativeMarking").value(true))
                 .andExpect(jsonPath("$.results[1].correct").value(false))
-                .andExpect(jsonPath("$.results[1].hint").value("Think subclassing"));
+                .andExpect(jsonPath("$.results[1].hint").value("Think subclassing"))
+                .andExpect(jsonPath("$.results[1].type").value("MSQ"))
+                .andExpect(jsonPath("$.results[1].correctOptions[1]").value(3))
+                .andExpect(jsonPath("$.results[1].explanation").value("Both ways create a thread."))
+                .andExpect(jsonPath("$.results[2].answerMin").value(32))
+                // wrong() and penalised() are helpers, not part of the wire shape
+                .andExpect(jsonPath("$.results[0].wrong").doesNotExist());
     }
 
     @Test

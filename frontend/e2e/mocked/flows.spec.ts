@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { dashboardShowsAttempts, playFirstQuiz, signOut, signUp, switchThemes } from "../flows";
-import { TIMED_QUIZ, mockGateway } from "./gateway";
+import { GATE_QUIZ, TIMED_QUIZ, mockGateway } from "./gateway";
 
 // Stubbed gateway: no backend needed. The password only ever reaches the stub.
 const user = { username: "e2e_mock", email: "e2e_mock@example.com", password: "stub-only" };
@@ -45,6 +45,65 @@ test("a timed quiz counts down, submits itself at 0 and is negatively marked", a
 
   await page.goto("/dashboard/");
   await expect(page.getByText("0.67/3")).toBeVisible();
+});
+
+test("MCQ, MSQ and NAT questions with maths and code play and review", async ({ page }) => {
+  await mockGateway(page);
+  await signUp(page, user);
+  await page.goto(`/play/?quiz=${GATE_QUIZ.id}`);
+
+  // MCQ with inline maths, rendered by KaTeX
+  await expect(page.getByText("MCQ · one answer")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2 }).locator(".katex").first()).toBeVisible();
+  await page.keyboard.press("1");
+  await expect(page.getByRole("button", { pressed: true })).toHaveCount(1);
+  await page.keyboard.press("ArrowRight");
+
+  // MSQ with a highlighted code block: 1-4 toggle checkboxes
+  await expect(page.getByText("MSQ · one or more answers")).toBeVisible();
+  await expect(page.locator("pre.shiki")).toBeVisible();
+  await page.keyboard.press("1");
+  await page.keyboard.press("3");
+  await page.keyboard.press("3"); // toggled back off
+  await page.keyboard.press("2");
+  await expect(page.getByRole("checkbox", { checked: true })).toHaveCount(2);
+  await page.keyboard.press("ArrowRight");
+
+  // NAT: a number box; a half-typed number doesn't count as answered
+  await expect(page.getByText("NAT · type a number")).toBeVisible();
+  await expect(page.locator(".katex-display")).toBeVisible();
+  const box = page.getByLabel("Your answer");
+  await box.fill("abc"); // rejected while typing
+  await expect(box).toHaveValue("");
+  await box.fill("-");
+  await expect(page.getByText("2/3 answered")).toBeVisible();
+  await box.fill("1.0");
+  await expect(page.getByText("3/3 answered")).toBeVisible();
+
+  await page.getByRole("button", { name: "Submit test" }).click();
+  await expect(page).toHaveURL(/\/result\/\?attempt=/);
+  await expect(page.getByText("3 correct")).toBeVisible();
+  await expect(page.getByText("Explanation")).toHaveCount(3);
+  await expect(page.getByText("0.99 to 1.01")).toBeVisible();
+  await expect(page.locator("pre.shiki")).toBeVisible();
+});
+
+test("an incomplete MSQ is wrong but, unlike a wrong MCQ, costs no marks", async ({ page }) => {
+  await mockGateway(page);
+  await signUp(page, user);
+  page.on("dialog", (d) => void d.accept());
+  await page.goto(`/play/?quiz=${GATE_QUIZ.id}`);
+  await expect(page.getByText("MCQ · one answer")).toBeVisible();
+
+  await page.keyboard.press("2"); // MCQ: wrong, costs 1/3
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("1"); // MSQ: one of the two right options, so wrong; costs nothing
+  await page.getByRole("button", { name: "Submit test" }).click();
+
+  await expect(page).toHaveURL(/\/result\/\?attempt=/);
+  await expect(page.getByText("2 wrong")).toBeVisible();
+  await expect(page.getByText(/Negative marking: 0 − 1\/3 = −0.33/)).toBeVisible();
+  await expect(page.getByText(/wrong MSQ and NAT answers cost nothing/)).toBeVisible();
 });
 
 test("theme switching is applied, survives a reload and is saved to the profile", async ({ page }) => {

@@ -63,6 +63,11 @@ public class QuestionService {
 
     public ResponseEntity<String> addQuestion(Question question) {
         try {
+            AnswerKey.normalise(question);
+        } catch (IllegalArgumentException e) {
+            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
+        }
+        try {
             questionDao.save(question);
             return new ResponseEntity<>("success", HttpStatus.CREATED);
         }
@@ -92,8 +97,7 @@ public class QuestionService {
             Optional<Question> question = questionDao.findById(id);
 
             if(question.isPresent()) {
-                Question q = question.get();
-                wrappers.add(new QuestionWrapper(q.getId(), q.getQuestionTitle(), q.getOption1(), q.getOption2(), q.getOption3(), q.getOption4()));
+                wrappers.add(QuestionWrapper.of(question.get()));
             }
         }
 
@@ -111,7 +115,7 @@ public class QuestionService {
                 if(question.isPresent()) {
                     Question q = question.get();
 
-                    if (r.getResponse().equals(q.getAnswer()))
+                    if (AnswerKey.isCorrect(q, r.getResponse()))
                         score++;
                 }
                 else return new ResponseEntity<>(null, HttpStatus.NOT_FOUND);
@@ -137,15 +141,20 @@ public class QuestionService {
 
             Question q = question.get();
             String chosen = r.getResponse();
-            // trim both sides so stray whitespace in seed data doesn't mark a right answer wrong
-            boolean correct = chosen != null && chosen.trim().equals(q.getAnswer().trim());
-            review.add(new ReviewItem(q.getId(), chosen, q.getAnswer(), correct, q.getHint()));
+            review.add(new ReviewItem(q.getId(), AnswerKey.typeOf(q), chosen, AnswerKey.correctOptions(q),
+                    q.getAnswerMin(), q.getAnswerMax(), q.getAnswer(), AnswerKey.isCorrect(q, chosen),
+                    q.getHint(), q.getExplanation()));
         }
         return new ResponseEntity<>(review, HttpStatus.OK);
     }
 
     public ResponseEntity<String> addQuestionInBulk(List<Question> questions) {
         if(!questions.isEmpty()) {
+                try {
+                    questions.forEach(AnswerKey::normalise);
+                } catch (IllegalArgumentException e) {
+                    return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
+                }
                 questionDao.saveAll(questions);
                 return new ResponseEntity<>("success", HttpStatus.CREATED);
         }

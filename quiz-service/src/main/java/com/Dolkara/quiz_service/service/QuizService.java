@@ -94,10 +94,10 @@ public class QuizService {
 
         int correct = (int) review.stream().filter(ReviewItem::correct).count();
         // Skipped questions (no choice) cost nothing, even under negative marking
-        int wrong = (int) review.stream()
-                .filter(r -> !r.correct() && r.chosen() != null && !r.chosen().isBlank())
-                .count();
-        BigDecimal score = marks(correct, wrong, quiz.isNegativeMarking());
+        int wrong = (int) review.stream().filter(ReviewItem::wrong).count();
+        // and, as in GATE, only wrong MCQ answers do: MSQ and NAT have no negative marks
+        int penalised = (int) review.stream().filter(ReviewItem::penalised).count();
+        BigDecimal score = marks(correct, penalised, quiz.isNegativeMarking());
         int total = quiz.getQuestionIds() == null ? responses.size() : quiz.getQuestionIds().size();
 
         QuizAttempt attempt = attemptDao.save(new QuizAttempt(quiz, userId, score, correct, wrong, total));
@@ -117,7 +117,7 @@ public class QuizService {
                 quiz.isNegativeMarking(), review), HttpStatus.OK);
     }
 
-    /** Marks to 2 decimals: +1 per correct answer, and -1/3 per wrong one under negative marking. */
+    /** Marks to 2 decimals: +1 per correct answer, and -1/3 per penalised (wrong MCQ) one under negative marking. */
     static BigDecimal marks(int correct, int wrong, boolean negativeMarking) {
         if (!negativeMarking) return BigDecimal.valueOf(correct).setScale(2, RoundingMode.UNNECESSARY);
         return BigDecimal.valueOf(3L * correct - wrong).divide(BigDecimal.valueOf(3), 2, RoundingMode.HALF_UP);
