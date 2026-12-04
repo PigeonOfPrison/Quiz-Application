@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { isAdmin } from "@/lib/session";
 import { useSession } from "@/lib/useSession";
 import { ModeToggle, ThemeMenu } from "./ThemeControls";
 
@@ -33,7 +34,7 @@ export function SiteHeader() {
           Quiz<span className="text-mark">.</span>
         </Link>
         <nav className="flex gap-1 text-sm">
-          {links.map((l) => {
+          {[...links, ...(isAdmin(session) ? [{ href: "/admin/", label: "Admin" }] : [])].map((l) => {
             const active = pathname?.startsWith(l.href.slice(0, -1));
             return (
               <Link

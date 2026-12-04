@@ -1,4 +1,15 @@
-import type { Attempt, CategoryCount, Profile, ProfileInput, QuestionType, QuizSummary, SubmitResult } from "@/lib/schemas";
+import type {
+  AdminQuestion,
+  Attempt,
+  CategoryCount,
+  ImportResult,
+  Profile,
+  ProfileInput,
+  QuestionPage,
+  QuestionType,
+  QuizSummary,
+  SubmitResult,
+} from "@/lib/schemas";
 
 export type { QuestionType };
 
@@ -36,6 +47,11 @@ export type PracticeQuiz = PlayableQuiz & {
   key: Record<number, number>;
 };
 
+/** A question to create, update or import: AdminQuestion without the server-made id and answer text. */
+export type QuestionInput = Omit<AdminQuestion, "id" | "answer">;
+
+export type QuestionQuery = { page: number; size?: number; category?: string; text?: string };
+
 export type Session = { token: string; username: string };
 
 export type OAuthProvider = "google" | "github";
@@ -71,4 +87,12 @@ export interface DataSource {
   updateProfile(input: ProfileInput): Promise<Profile>;
   /** Saves only the theme (null = follow the system). */
   saveTheme(theme: string | null): Promise<void>;
+
+  // Admin (ROLE_ADMIN; others get 403)
+  listQuestions(query: QuestionQuery): Promise<QuestionPage>;
+  createQuestion(input: QuestionInput): Promise<void>;
+  updateQuestion(id: number, input: QuestionInput): Promise<AdminQuestion>;
+  deleteQuestion(id: number): Promise<void>;
+  /** All-or-nothing. A dry run validates only; a real import with errors throws. */
+  importQuestions(questions: QuestionInput[], dryRun: boolean): Promise<ImportResult>;
 }

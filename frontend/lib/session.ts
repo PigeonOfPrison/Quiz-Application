@@ -50,15 +50,33 @@ export function onSessionChange(l: Listener) {
   };
 }
 
-/** Seconds since epoch at which the token expires, or null if unreadable. */
-export function tokenExpiry(token: string): number | null {
+function tokenClaims(token: string): Record<string, unknown> | null {
   try {
     const payload = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-    const { exp } = JSON.parse(atob(payload)) as { exp?: number };
-    return typeof exp === "number" ? exp : null;
+    return JSON.parse(atob(payload)) as Record<string, unknown>;
   } catch {
     return null;
   }
+}
+
+/** Seconds since epoch at which the token expires, or null if unreadable. */
+export function tokenExpiry(token: string): number | null {
+  const exp = tokenClaims(token)?.exp;
+  return typeof exp === "number" ? exp : null;
+}
+
+/** The token's roles claim, e.g. ["ROLE_USER", "ROLE_ADMIN"]. */
+export function tokenRoles(token: string): string[] {
+  const roles = tokenClaims(token)?.roles;
+  return Array.isArray(roles) ? roles.filter((r): r is string => typeof r === "string") : [];
+}
+
+/**
+ * Shows admin screens. Only a hint for the UI: question-service checks the role
+ * again (from the gateway's verified X-User-Roles) on every admin call.
+ */
+export function isAdmin(session: { token: string } | null): boolean {
+  return !!session && tokenRoles(session.token).includes("ROLE_ADMIN");
 }
 
 export function isExpired(token: string) {

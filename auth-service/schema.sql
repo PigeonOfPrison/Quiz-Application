@@ -38,3 +38,10 @@ END $$;
 
 -- Every new account gets ROLE_USER (RegistrationService looks it up by name).
 INSERT INTO role (role_name) VALUES ('ROLE_USER') ON CONFLICT (role_name) DO NOTHING;
+
+-- B4: admins manage the question bank (/admin, /question/all|import, PUT/DELETE /question/{id}).
+-- Grant it by hand; the user signs in again to get a token carrying the role:
+--   INSERT INTO user_role (user_id, role_id)
+--   SELECT u.id, r.id FROM users u, role r WHERE u.username = '<username>' AND r.role_name = 'ROLE_ADMIN'
+--   ON CONFLICT DO NOTHING;
+INSERT INTO role (role_name) VALUES ('ROLE_ADMIN') ON CONFLICT (role_name) DO NOTHING;

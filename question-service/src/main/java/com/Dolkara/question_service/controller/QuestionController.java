@@ -67,6 +67,45 @@ public class QuestionController {
         return questionService.addQuestionInBulk(questions);
     }
 
+    // ---- Admin (B4): the full question bank, answers included ----
+
+    @GetMapping("all")
+    public ResponseEntity<?> listQuestions(@RequestParam(defaultValue = "0") int page,
+                                           @RequestParam(defaultValue = "20") int size,
+                                           @RequestParam(required = false) String category,
+                                           @RequestParam(required = false) String q,
+                                           @RequestHeader(value = "X-User-Roles", required = false) String roles) {
+        if (!isAdmin(roles)) return forbidden();
+        return ResponseEntity.ok(questionService.listQuestions(page, size, category, q));
+    }
+
+    @PutMapping("{id}")
+    public ResponseEntity<?> updateQuestion(@PathVariable int id, @RequestBody Question question,
+                                            @RequestHeader(value = "X-User-Roles", required = false) String roles) {
+        if (!isAdmin(roles)) return forbidden();
+        return questionService.updateQuestion(id, question);
+    }
+
+    @DeleteMapping("{id}")
+    public ResponseEntity<?> deleteQuestion(@PathVariable int id,
+                                            @RequestHeader(value = "X-User-Roles", required = false) String roles) {
+        if (!isAdmin(roles)) return forbidden();
+        return questionService.deleteQuestion(id);
+    }
+
+    /** JSON array of questions. dryRun=true validates without saving. */
+    @PostMapping("import")
+    public ResponseEntity<?> importQuestions(@RequestBody List<Question> questions,
+                                             @RequestParam(defaultValue = "false") boolean dryRun,
+                                             @RequestHeader(value = "X-User-Roles", required = false) String roles) {
+        if (!isAdmin(roles)) return forbidden();
+        return questionService.importQuestions(questions, dryRun);
+    }
+
+    private static ResponseEntity<String> forbidden() {
+        return new ResponseEntity<>("admin role required", HttpStatus.FORBIDDEN);
+    }
+
     @PostMapping("review")
     public ResponseEntity<List<ReviewItem>> reviewResponses(@RequestBody List<Response> responses) {
         return questionService.reviewResponses(responses);

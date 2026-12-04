@@ -1,10 +1,13 @@
 import { z } from "zod";
 import {
+  adminQuestionSchema,
   attemptSchema,
   authUrlSchema,
   categoryCountSchema,
+  importResultSchema,
   loginSchema,
   profileSchema,
+  questionPageSchema,
   quizResponseSchema,
   quizSummarySchema,
   submitResultSchema,
@@ -95,4 +98,25 @@ export const springDataSource: DataSource = {
     // keepalive: the save must survive a reload or navigation right after the click
     await request("/user/profile/theme", profileSchema, { method: "PUT", body: json({ theme }), keepalive: true });
   },
+
+  listQuestions({ page, size = 20, category, text }) {
+    const params = new URLSearchParams({ page: String(page), size: String(size) });
+    if (category) params.set("category", category);
+    if (text) params.set("q", text);
+    return request(`/question/all?${params}`, questionPageSchema);
+  },
+
+  async createQuestion(input) {
+    await request("/question/create", z.unknown(), { method: "POST", body: json(input) });
+  },
+
+  updateQuestion: (id, input) =>
+    request(`/question/${id}`, adminQuestionSchema, { method: "PUT", body: json(input) }),
+
+  async deleteQuestion(id) {
+    await request(`/question/${id}`, z.unknown(), { method: "DELETE" });
+  },
+
+  importQuestions: (questions, dryRun) =>
+    request(`/question/import?dryRun=${dryRun}`, importResultSchema, { method: "POST", body: json(questions) }),
 };

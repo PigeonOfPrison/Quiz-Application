@@ -4,13 +4,15 @@ import type { ComponentProps } from "react";
 // Small primitives. They only use token classes (bg-paper, text-ink, border-rule...),
 // so changing the theme in globals.css restyles everything.
 
-type Variant = "primary" | "ghost";
+type Variant = "primary" | "ghost" | "danger";
 
 // Hover must be visible on every surface. The ghost variant tints with ink
 // (not bg-surface, which is invisible on a panel that is already surface).
 const variants: Record<Variant, string> = {
   primary: "bg-accent text-accent-ink shadow-sm hover:brightness-110 hover:shadow active:brightness-95",
   ghost: "border border-rule text-ink hover:border-ink-muted hover:bg-ink/5 active:bg-ink/10",
+  // For a destructive confirm: the wrong colour on any surface
+  danger: "border border-wrong text-wrong hover:bg-wrong/10 active:bg-wrong/20",
 };
 
 const base =

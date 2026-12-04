@@ -163,6 +163,36 @@ Supported providers:
 - **Google**: Redirect to `http://localhost:7999/auth/oauth2/google/callback`
 - **GitHub**: Redirect to `http://localhost:7999/auth/oauth2/github/callback`
 
+### Admin (question bank)
+Admins manage questions at `/admin` in the frontend: search and filter, edit with a live
+preview, delete, and import JSON or CSV with a dry-run check (all-or-nothing). The API is
+`GET /question/all`, `PUT` and `DELETE /question/{id}`, and `POST /question/import?dryRun=`;
+question-service answers 403 unless the gateway's `X-User-Roles` holds `ROLE_ADMIN`.
+
+There is no UI to grant the role. Run `auth-service/schema.sql` once (it adds `ROLE_ADMIN`),
+then in `securitydb`:
+
+```sql
+INSERT INTO user_role (user_id, role_id)
+SELECT u.id, r.id FROM users u, role r
+WHERE u.username = '<username>' AND r.role_name = 'ROLE_ADMIN'
+ON CONFLICT DO NOTHING;
+```
+
+The user then signs out and in again, so the new token carries the role and the Admin link appears.
+
+### Demo content
+`question-service/demo/questions.json` holds 28 questions in four `Demo: ...` categories:
+MCQ, MSQ and NAT (exact and range answers, a negative one), KaTeX, code in five languages,
+Markdown tables and quotes, hints and explanations. Load it, plus four demo quizzes (one with
+a time limit and negative marking), with an admin account:
+
+```powershell
+.\scripts\load-demo.ps1 -Username <admin>
+```
+
+It is safe to run again. `question-service/demo/sample.csv` is a three-row example of the CSV import format.
+
 ## 🛡️ Resilience Patterns
 
 The API Gateway implements the following resilience patterns using Resilience4j:

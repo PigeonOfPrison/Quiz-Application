@@ -1,6 +1,8 @@
 package com.Dolkara.question_service.controller;
 
 import com.Dolkara.question_service.Model.CategoryCount;
+import com.Dolkara.question_service.Model.ImportResult;
+import com.Dolkara.question_service.Model.QuestionPage;
 import com.Dolkara.question_service.Model.ReviewItem;
 import com.Dolkara.question_service.Model.enums.QuestionType;
 import com.Dolkara.question_service.service.QuestionService;
@@ -16,12 +18,19 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -92,5 +101,55 @@ class QuestionControllerTest {
                 .andExpect(jsonPath("$[0].type").value("MCQ"))
                 .andExpect(jsonPath("$[0].correctOptions[0]").value(1))
                 .andExpect(jsonPath("$[0].explanation").value("**a** comes first."));
+    }
+
+    @Test
+    void adminEndpointsAreForbiddenWithoutAdminRole() throws Exception {
+        mvc.perform(get("/question/all").header("X-User-Roles", "ROLE_USER")).andExpect(status().isForbidden());
+        mvc.perform(put("/question/3").contentType(MediaType.APPLICATION_JSON).content(QUESTION))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete("/question/3").header("X-User-Roles", "ROLE_USER")).andExpect(status().isForbidden());
+        mvc.perform(post("/question/import").header("X-User-Roles", "ROLE_USER")
+                        .contentType(MediaType.APPLICATION_JSON).content("[" + QUESTION + "]"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(questionService);
+    }
+
+    @Test
+    void listPassesPagingAndFilters() throws Exception {
+        when(questionService.listQuestions(eq(2), eq(10), eq("java"), isNull()))
+                .thenReturn(new QuestionPage(List.of(), 2, 10, 25));
+
+        mvc.perform(get("/question/all?page=2&size=10&category=java").header("X-User-Roles", "ROLE_ADMIN"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(2))
+                .andExpect(jsonPath("$.total").value(25));
+    }
+
+    @Test
+    void updateAndDeleteReachTheServiceForAdmins() throws Exception {
+        when(questionService.updateQuestion(anyInt(), any())).thenAnswer(inv -> ResponseEntity.ok(inv.getArgument(1)));
+        when(questionService.deleteQuestion(3)).thenReturn(ResponseEntity.noContent().build());
+
+        mvc.perform(put("/question/3").header("X-User-Roles", "ROLE_ADMIN")
+                        .contentType(MediaType.APPLICATION_JSON).content(QUESTION))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questionTitle").value("Q?"));
+        mvc.perform(delete("/question/3").header("X-User-Roles", "ROLE_ADMIN")).andExpect(status().isNoContent());
+    }
+
+    @Test
+    void importDryRunReturnsTheSummary() throws Exception {
+        when(questionService.importQuestions(anyList(), anyBoolean())).thenReturn(ResponseEntity.ok(
+                new ImportResult(true, 2, 1, 0, List.of(new ImportResult.ImportError(1, "NAT needs answerMin")),
+                        "1 of 2 questions have errors; nothing was imported")));
+
+        mvc.perform(post("/question/import?dryRun=true").header("X-User-Roles", "ROLE_ADMIN")
+                        .contentType(MediaType.APPLICATION_JSON).content("[" + QUESTION + "," + QUESTION + "]"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dryRun").value(true))
+                .andExpect(jsonPath("$.errors[0].index").value(1))
+                .andExpect(jsonPath("$.errors[0].message").value("NAT needs answerMin"));
+        verify(questionService).importQuestions(anyList(), eq(true));
     }
 }

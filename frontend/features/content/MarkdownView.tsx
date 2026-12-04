@@ -5,6 +5,7 @@ import rehypeShikiFromHighlighter from "@shikijs/rehype/core";
 import { use, type ReactNode } from "react";
 import { MarkdownHooks, type Components } from "react-markdown";
 import rehypeKatex from "rehype-katex";
+import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import { getHighlighter, THEME } from "./highlighter";
 
@@ -42,7 +43,9 @@ export default function MarkdownView({
   return (
     <Wrapper className={`rich ${inline ? "rich-inline" : ""} ${className}`}>
       <MarkdownHooks
-        remarkPlugins={[remarkMath]}
+        // GFM for tables, strikethrough and task lists. singleTilde off: "~5" in a
+        // question means "about 5", not the start of a strikethrough.
+        remarkPlugins={[[remarkGfm, { singleTilde: false }], remarkMath]}
         rehypePlugins={[
           [rehypeKatex, { throwOnError: false, strict: "ignore" }],
           [rehypeShikiFromHighlighter, highlighter, { theme: THEME.name, fallbackLanguage: "text" }],

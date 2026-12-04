@@ -109,6 +109,49 @@ export const triviaQuestionSchema = z.object({
   answer: z.string(),
 });
 
+// ---- Admin (B4): the full question bank, answers included ----
+
+export const difficultySchema = z.enum(["easy", "medium", "hard", "insane"]);
+export type Difficulty = z.infer<typeof difficultySchema>;
+
+/** A question as stored. answerOptions: "2" or "1,3" (MCQ/MSQ); answerMin/answerMax: NAT range, inclusive. */
+export const adminQuestionSchema = z.object({
+  id: z.number(),
+  category: z.string().nullable(),
+  difficulty: difficultySchema,
+  type: questionTypeSchema,
+  questionTitle: z.string(),
+  option1: z.string().nullable(),
+  option2: z.string().nullable(),
+  option3: z.string().nullable(),
+  option4: z.string().nullable(),
+  /** Display text of the right answer, rebuilt by the server on save. */
+  answer: z.string(),
+  answerOptions: z.string().nullable(),
+  answerMin: z.number().nullable(),
+  answerMax: z.number().nullable(),
+  hint: z.string().nullable(),
+  explanation: z.string().nullable(),
+});
+
+/** GET /question/all: newest first, page counts from 0. */
+export const questionPageSchema = z.object({
+  items: z.array(adminQuestionSchema),
+  page: z.number(),
+  size: z.number(),
+  total: z.number(),
+});
+
+/** POST /question/import: all-or-nothing; errors name the 0-based index in the posted array. */
+export const importResultSchema = z.object({
+  dryRun: z.boolean(),
+  total: z.number(),
+  valid: z.number(),
+  created: z.number(),
+  errors: z.array(z.object({ index: z.number(), message: z.string() })),
+  message: z.string(),
+});
+
 export const loginSchema = z.object({
   token: z.string(),
   username: z.string(),
@@ -145,3 +188,6 @@ export type CategoryCount = z.infer<typeof categoryCountSchema>;
 export type ReviewItem = z.infer<typeof reviewItemSchema>;
 export type SubmitResult = z.infer<typeof submitResultSchema>;
 export type Attempt = z.infer<typeof attemptSchema>;
+export type AdminQuestion = z.infer<typeof adminQuestionSchema>;
+export type QuestionPage = z.infer<typeof questionPageSchema>;
+export type ImportResult = z.infer<typeof importResultSchema>;
