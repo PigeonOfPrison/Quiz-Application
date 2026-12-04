@@ -53,6 +53,29 @@ public class QuizController {
         return quizService.getAttempts(parseUserId(userId));
     }
 
+    /** The caller's mistakes queue: questions whose latest answer was wrong. */
+    @GetMapping("mistakes")
+    public ResponseEntity<?> getMistakes(@RequestParam(defaultValue = "50") int limit,
+                                         @RequestHeader(value = "X-User-ID", required = false) String userId) {
+        Long id = parseUserId(userId);
+        if (id == null) return missingUser();
+        return ResponseEntity.ok(quizService.getMistakes(id, limit));
+    }
+
+    /** A personal practice quiz from question ids (mistakes or bookmarks). */
+    @PostMapping("practice")
+    public ResponseEntity<?> createPractice(@RequestBody PracticeRequest request,
+                                            @RequestHeader(value = "X-User-ID", required = false) String userId) {
+        Long id = parseUserId(userId);
+        if (id == null) return missingUser();
+        return quizService.createPractice(request, id);
+    }
+
+    private static ResponseEntity<java.util.Map<String, String>> missingUser() {
+        return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED)
+                .body(java.util.Map.of("error", "Missing user identity"));
+    }
+
     private static Long parseUserId(String header) {
         if (header == null || header.isBlank()) return null;
         try {

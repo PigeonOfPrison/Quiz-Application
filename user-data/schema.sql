@@ -27,3 +27,15 @@ COMMENT ON TABLE user_profile IS 'Editable profile details; identity (username, 
 
 -- Added in B6: the UI theme id (e.g. 'graphite'), applied on sign-in when the browser has none.
 ALTER TABLE user_profile ADD COLUMN IF NOT EXISTS theme VARCHAR(32);
+
+-- Revision: questions a user bookmarked (question ids live in question-service's questiondb).
+CREATE TABLE IF NOT EXISTS bookmark (
+    id          SERIAL PRIMARY KEY,
+    user_id     BIGINT NOT NULL,
+    question_id INTEGER NOT NULL,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT bookmark_user_question UNIQUE (user_id, question_id)
+);
+CREATE INDEX IF NOT EXISTS idx_bookmark_user_time ON bookmark(user_id, created_at DESC);
+
+COMMENT ON TABLE bookmark IS 'Bookmarked questions per user, for revision';

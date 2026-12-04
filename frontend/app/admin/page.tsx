@@ -7,17 +7,12 @@ import { Button, ErrorNote, PageTitle, Panel, Skeleton } from "@/components/ui";
 import { ImportPanel } from "@/features/admin/ImportPanel";
 import { QuestionEditor } from "@/features/admin/QuestionEditor";
 import { data, type QuestionInput } from "@/lib/data";
+import { questionPreview } from "@/lib/format";
 import type { AdminQuestion } from "@/lib/schemas";
 import { isAdmin } from "@/lib/session";
 import { useSession } from "@/lib/useSession";
 
 const PAGE_SIZE = 20;
-
-/** First line of the question as plain text, for the table. */
-function preview(markdown: string) {
-  const line = markdown.split("\n").find((l) => l.trim() && !l.startsWith("```")) ?? markdown;
-  return line.replace(/[*_`#>$]/g, "").trim();
-}
 
 function Admin() {
   const queryClient = useQueryClient();
@@ -154,7 +149,7 @@ function Admin() {
                 <tr key={q.id} className="border-b border-rule last:border-0 hover:bg-ink/5">
                   <td className="px-4 py-2 font-mono text-ink-muted">{q.id}</td>
                   <td className="max-w-md px-4 py-2">
-                    <span className="line-clamp-2">{preview(q.questionTitle)}</span>
+                    <span className="line-clamp-2">{questionPreview(q.questionTitle)}</span>
                   </td>
                   <td className="px-4 py-2 font-mono">{q.type}</td>
                   <td className="px-4 py-2 whitespace-nowrap">{q.category ?? <span className="text-ink-muted">none</span>}</td>

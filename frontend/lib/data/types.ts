@@ -1,8 +1,10 @@
 import type {
   AdminQuestion,
   Attempt,
+  Bookmark,
   CategoryCount,
   ImportResult,
+  Mistake,
   Profile,
   ProfileInput,
   QuestionPage,
@@ -87,6 +89,17 @@ export interface DataSource {
   updateProfile(input: ProfileInput): Promise<Profile>;
   /** Saves only the theme (null = follow the system). */
   saveTheme(theme: string | null): Promise<void>;
+
+  // Revision
+  /** Questions whose latest answer was wrong (the mistakes queue), most recent first. */
+  listMistakes(): Promise<Mistake[]>;
+  listBookmarks(): Promise<Bookmark[]>;
+  addBookmark(questionId: number): Promise<void>;
+  removeBookmark(questionId: number): Promise<void>;
+  /** Questions by id, as the player shows them (no answers); unknown ids are left out. */
+  getQuestions(ids: number[]): Promise<PlayQuestion[]>;
+  /** A personal, untimed practice quiz from up to 50 question ids; kept out of the catalogue. */
+  createPractice(questionIds: number[], title: string): Promise<QuizSummary>;
 
   // Admin (ROLE_ADMIN; others get 403)
   listQuestions(query: QuestionQuery): Promise<QuestionPage>;

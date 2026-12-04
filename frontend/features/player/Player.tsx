@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, ErrorNote } from "@/components/ui";
 import { RichText } from "@/features/content/RichText";
+import { BookmarkButton } from "@/features/revision/BookmarkButton";
 import { data, type Answers, type PlayableQuiz, type PracticeQuiz, type QuestionType } from "@/lib/data";
 import { formatClock } from "@/lib/format";
 import { scorePractice } from "./practice";
@@ -156,8 +157,12 @@ export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; 
           result = scorePractice(quiz, responses);
         } else {
           result = await data.submit(quiz.id, responses);
-          // A new attempt exists now: drop cached attempt lists so dashboard/catalogue/profile refetch
-          await queryClient.invalidateQueries({ queryKey: ["attempts"] });
+          // A new attempt exists now: drop cached attempt lists so dashboard/catalogue/profile refetch,
+          // and the mistakes queue, which this attempt's answers just changed
+          await Promise.all([
+            queryClient.invalidateQueries({ queryKey: ["attempts"] }),
+            queryClient.invalidateQueries({ queryKey: ["mistakes"] }),
+          ]);
         }
         const key = saveResult({ quizId: quiz.id, seconds, questions: quiz.questions, result, practice });
         router.push(`/result/?attempt=${key}`);
@@ -225,7 +230,11 @@ export function Player({ quiz, practice }: { quiz: PlayableQuiz | PracticeQuiz; 
           </p>
         )}
 
-        <p className="mb-2 font-mono text-xs uppercase tracking-widest text-ink-muted">{TYPE_LABEL[q.type]}</p>
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <p className="font-mono text-xs uppercase tracking-widest text-ink-muted">{TYPE_LABEL[q.type]}</p>
+          {/* Practice rounds number their questions themselves, so there is nothing to bookmark */}
+          {!practice && <BookmarkButton questionId={q.id} />}
+        </div>
         {/* A div, not an h2: Markdown can put paragraphs and code blocks in the question */}
         <div role="heading" aria-level={2} className="font-serif text-2xl leading-snug">
           <RichText key={q.id} text={q.text} plain={practice} />

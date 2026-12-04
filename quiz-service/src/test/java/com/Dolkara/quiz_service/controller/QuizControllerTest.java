@@ -1,5 +1,6 @@
 package com.Dolkara.quiz_service.controller;
 
+import com.Dolkara.quiz_service.Model.Mistake;
 import com.Dolkara.quiz_service.Model.Quiz;
 import com.Dolkara.quiz_service.Model.QuizDto;
 import com.Dolkara.quiz_service.Model.QuizResponse;
@@ -16,6 +17,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -130,5 +132,31 @@ class QuizControllerTest {
         mvc.perform(get("/quiz/attempts").header("X-User-ID", "not-a-number"))
                 .andExpect(status().isUnauthorized());
         verify(quizService).getAttempts(isNull());
+    }
+
+    @Test
+    void mistakesNeedAUserAndPassTheLimit() throws Exception {
+        mvc.perform(get("/quiz/mistakes")).andExpect(status().isUnauthorized());
+
+        when(quizService.getMistakes(42L, 5)).thenReturn(List.of(new Mistake(7, 2, Instant.parse("2026-12-01T10:00:00Z"))));
+        mvc.perform(get("/quiz/mistakes?limit=5").header("X-User-ID", "42"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].questionId").value(7))
+                .andExpect(jsonPath("$[0].wrongCount").value(2));
+    }
+
+    @Test
+    void practiceIsBuiltForTheCallingUser() throws Exception {
+        mvc.perform(post("/quiz/practice").contentType(MediaType.APPLICATION_JSON).content("{\"questionIds\":[1]}"))
+                .andExpect(status().isUnauthorized());
+
+        Quiz quiz = new Quiz("Practice", "Revision", 2);
+        quiz.setId(30);
+        when(quizService.createPractice(any(), eq(42L))).thenAnswer(inv -> new ResponseEntity<>(quiz, org.springframework.http.HttpStatus.CREATED));
+        mvc.perform(post("/quiz/practice").header("X-User-ID", "42")
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"questionIds\":[3,1]}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(30));
+        verify(quizService).createPractice(argThat(r -> r.questionIds().equals(List.of(3, 1))), eq(42L));
     }
 }

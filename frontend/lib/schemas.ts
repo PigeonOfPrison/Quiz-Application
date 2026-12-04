@@ -152,6 +152,22 @@ export const importResultSchema = z.object({
   message: z.string(),
 });
 
+// ---- Revision ----
+
+/** GET /quiz/mistakes: questions whose latest answer was wrong, most recent first. */
+export const mistakeSchema = z.object({
+  questionId: z.number(),
+  /** Every wrong answer to it so far. */
+  wrongCount: z.number(),
+  lastWrongAt: z.string(),
+});
+
+/** GET /user/bookmarks, newest first. */
+export const bookmarkSchema = z.object({
+  questionId: z.number(),
+  createdAt: z.string(),
+});
+
 export const loginSchema = z.object({
   token: z.string(),
   username: z.string(),
@@ -188,6 +204,8 @@ export type CategoryCount = z.infer<typeof categoryCountSchema>;
 export type ReviewItem = z.infer<typeof reviewItemSchema>;
 export type SubmitResult = z.infer<typeof submitResultSchema>;
 export type Attempt = z.infer<typeof attemptSchema>;
+export type Mistake = z.infer<typeof mistakeSchema>;
+export type Bookmark = z.infer<typeof bookmarkSchema>;
 export type AdminQuestion = z.infer<typeof adminQuestionSchema>;
 export type QuestionPage = z.infer<typeof questionPageSchema>;
 export type ImportResult = z.infer<typeof importResultSchema>;

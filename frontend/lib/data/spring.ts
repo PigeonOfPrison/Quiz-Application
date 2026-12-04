@@ -3,10 +3,13 @@ import {
   adminQuestionSchema,
   attemptSchema,
   authUrlSchema,
+  bookmarkSchema,
   categoryCountSchema,
   importResultSchema,
   loginSchema,
+  mistakeSchema,
   profileSchema,
+  questionWrapperSchema,
   questionPageSchema,
   quizResponseSchema,
   quizSummarySchema,
@@ -14,9 +17,18 @@ import {
   triviaQuestionSchema,
 } from "@/lib/schemas";
 import { request } from "./http";
-import type { DataSource, PlayableQuiz, PracticeQuiz } from "./types";
+import type { DataSource, PlayableQuiz, PlayQuestion, PracticeQuiz } from "./types";
 
 /** Adapter for the Spring Boot microservices behind the API gateway. */
+
+function toPlayQuestion(q: z.infer<typeof questionWrapperSchema>): PlayQuestion {
+  return {
+    id: q.id,
+    type: q.type,
+    text: q.questionTitle,
+    options: q.type === "NAT" ? [] : [q.option1, q.option2, q.option3, q.option4].map((o) => o ?? ""),
+  };
+}
 
 function toPlayable(raw: z.infer<typeof quizResponseSchema>): PlayableQuiz {
   return {
@@ -24,12 +36,7 @@ function toPlayable(raw: z.infer<typeof quizResponseSchema>): PlayableQuiz {
     title: raw.title,
     durationMinutes: raw.durationMinutes,
     negativeMarking: raw.negativeMarking,
-    questions: raw.questions.map((q) => ({
-      id: q.id,
-      type: q.type,
-      text: q.questionTitle,
-      options: q.type === "NAT" ? [] : [q.option1, q.option2, q.option3, q.option4].map((o) => o ?? ""),
-    })),
+    questions: raw.questions.map(toPlayQuestion),
   };
 }
 
@@ -98,6 +105,30 @@ export const springDataSource: DataSource = {
     // keepalive: the save must survive a reload or navigation right after the click
     await request("/user/profile/theme", profileSchema, { method: "PUT", body: json({ theme }), keepalive: true });
   },
+
+  listMistakes: () => request("/quiz/mistakes", z.array(mistakeSchema)),
+
+  listBookmarks: () => request("/user/bookmarks", z.array(bookmarkSchema)),
+
+  async addBookmark(questionId) {
+    await request("/user/bookmarks", z.unknown(), { method: "POST", body: json({ questionId }) });
+  },
+
+  async removeBookmark(questionId) {
+    await request(`/user/bookmarks/${questionId}`, z.unknown(), { method: "DELETE" });
+  },
+
+  async getQuestions(ids) {
+    if (ids.length === 0) return [];
+    const raw = await request("/question/getQuestions", z.array(questionWrapperSchema), {
+      method: "POST",
+      body: json(ids),
+    });
+    return raw.map(toPlayQuestion);
+  },
+
+  createPractice: (questionIds, title) =>
+    request("/quiz/practice", quizSummarySchema, { method: "POST", body: json({ questionIds, title }) }),
 
   listQuestions({ page, size = 20, category, text }) {
     const params = new URLSearchParams({ page: String(page), size: String(size) });

@@ -123,3 +123,27 @@ COMMENT ON COLUMN quiz.negative_marking IS 'A wrong answer costs 1/3 of a mark';
 
 COMMENT ON COLUMN quiz_question_ids.quiz_id IS 'Foreign key referencing quiz.id';
 COMMENT ON COLUMN quiz_question_ids.question_ids IS 'ID of a question from the question-service';
+
+-- ============================================
+-- Revision: per-question results (the mistakes queue) and personal practice quizzes.
+-- Idempotent; run after the tables above exist.
+-- ============================================
+-- A quiz with an owner is a personal practice quiz built from mistakes or bookmarks:
+-- it is left out of GET /quiz/all and /quiz/get/random.
+ALTER TABLE quiz ADD COLUMN IF NOT EXISTS owner_id BIGINT;
+CREATE INDEX IF NOT EXISTS idx_quiz_owner ON quiz(owner_id);
+
+-- One row per answered question of an attempt (skipped questions are not stored).
+-- user_id and answered_at are copied from the attempt for the mistakes query.
+CREATE TABLE IF NOT EXISTS quiz_attempt_item (
+    id SERIAL PRIMARY KEY,
+    attempt_id INTEGER NOT NULL REFERENCES quiz_attempt(id) ON DELETE CASCADE,
+    user_id BIGINT NOT NULL,
+    question_id INTEGER NOT NULL,
+    correct BOOLEAN NOT NULL,
+    answered_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_quiz_attempt_item_user ON quiz_attempt_item(user_id, answered_at DESC);
+
+COMMENT ON COLUMN quiz.owner_id IS 'Set for a personal practice quiz (hidden from the catalogue)';
+COMMENT ON TABLE quiz_attempt_item IS 'Per-question result of each attempt, for the mistakes queue';

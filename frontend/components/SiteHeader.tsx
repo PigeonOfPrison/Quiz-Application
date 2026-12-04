@@ -9,6 +9,7 @@ import { ModeToggle, ThemeMenu } from "./ThemeControls";
 const links = [
   { href: "/quizzes/", label: "Quizzes" },
   { href: "/dashboard/", label: "Dashboard" },
+  { href: "/revise/", label: "Revise" },
   { href: "/create/", label: "Create" },
 ];
 

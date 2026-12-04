@@ -32,6 +32,10 @@ public class Quiz {
     @Column(name = "negative_marking", nullable = false)
     private boolean negativeMarking;
 
+    /** Set for a personal practice quiz (built from mistakes or bookmarks); null for catalogue quizzes. */
+    @Column(name = "owner_id")
+    private Long ownerId;
+
     // can't make
     @ElementCollection
     private List<Integer> questionIds;

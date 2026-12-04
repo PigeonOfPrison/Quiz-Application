@@ -5,6 +5,7 @@ import { Suspense, useEffect, useState } from "react";
 import { ButtonLink, PageTitle, Panel, Skeleton } from "@/components/ui";
 import { RichText } from "@/features/content/RichText";
 import { loadResult, type StoredResult } from "@/features/player/resultStore";
+import { BookmarkButton } from "@/features/revision/BookmarkButton";
 import { formatScore } from "@/lib/format";
 import type { ReviewItem } from "@/lib/schemas";
 
@@ -89,9 +90,12 @@ function ResultView() {
             const chosen = chosenOptions(r);
             return (
               <li key={q.id} className="border-l-2 border-rule pl-4">
-                <p className="font-mono text-xs text-ink-muted">
-                  Q{i + 1} · {type} · <span className={tone}>{verdict}</span>
-                </p>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="font-mono text-xs text-ink-muted">
+                    Q{i + 1} · {type} · <span className={tone}>{verdict}</span>
+                  </p>
+                  {!practice && <BookmarkButton questionId={q.id} />}
+                </div>
                 <RichText text={q.text} plain={practice} className="mt-1 font-serif text-lg" />
                 {type === "NAT" ? (
                   <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-mono text-sm">
